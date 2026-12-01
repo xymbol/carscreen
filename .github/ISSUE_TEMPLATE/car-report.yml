@@ -1,0 +1,208 @@
+name: Car report
+description: How carscreen did in your car, from the TESTING.md checklist and `carscreen report`.
+title: "Car report: "
+labels: ["car-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. TESTING.md explains each item. Do not paste raw logs or captures:
+        they hold the car's Bluetooth address and Wi-Fi name.
+  - type: input
+    id: make
+    attributes:
+      label: Make
+      placeholder: Peugeot
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: 208 GT
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Year
+      placeholder: "2025"
+    validations:
+      required: true
+  - type: input
+    id: market
+    attributes:
+      label: Market or country
+      description: The country the car was sold for.
+      placeholder: Argentina
+    validations:
+      required: true
+  - type: input
+    id: head-unit
+    attributes:
+      label: Head unit software version
+      description: Optional, if the car shows one in its settings.
+    validations:
+      required: false
+  - type: input
+    id: laptop
+    attributes:
+      label: Laptop model and Wi-Fi chip
+      description: From carscreen report ("Laptop").
+      placeholder: Framework Laptop 13, MediaTek MT7925
+    validations:
+      required: true
+  - type: dropdown
+    id: pairing
+    attributes:
+      label: Pairing
+      description: "The code showed on both screens, and accepting it paired the car."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: picture
+    attributes:
+      label: Picture
+      description: "The car screen showed the laptop's workspace."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: touch
+    attributes:
+      label: Touch
+      description: "Tapping and dragging on the car screen worked."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: sound
+    attributes:
+      label: Sound
+      description: "A video on the laptop played its sound through the car."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: menus
+    attributes:
+      label: Car menus and back
+      description: "The car's own menus, then back to CarPlay with the picture."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: reversing
+    attributes:
+      label: Reversing camera and back
+      description: "Reverse gear showed the camera, then CarPlay came back."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: off-on
+    attributes:
+      label: Car off and on
+      description: "The car switched off and on again, and the session came back."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: auto-connect
+    attributes:
+      label: Auto-connect
+      description: "Next time, the car connected without pairing again."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: night-mode
+    attributes:
+      label: Night mode
+      description: "The laptop's theme followed the car's night mode."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: gps-speed
+    attributes:
+      label: GPS and speed in the apps
+      description: "cartop, gauges or carview showed the car's position and speed."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: dropdown
+    id: drive
+    attributes:
+      label: 30-minute drive
+      description: "The session held for half an hour of driving."
+      options:
+        - "yes"
+        - "no"
+        - "partly"
+        - "not tried"
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: carscreen report output
+      description: Run `carscreen report > report.md` after the session, read it, then paste it.
+      placeholder: Paste the whole output of carscreen report here.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, anything odd, and anything you tried twice.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I did not paste raw logs or captures; the report leaves out addresses, network names and positions.
+          required: true

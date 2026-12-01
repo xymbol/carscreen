@@ -1,0 +1,5 @@
+{"t": 1768046420.0, "kind": "metrics", "cpu_pct": 10.0, "signal_dbm": -45, "tx_bitrate_mbps": 400.0, "tx_failed": 0, "ssid": "FAKECAR_NET_7731", "bssid": "02:11:22:33:44:55"}
+{"t": 1768046421.0, "kind": "metrics", "cpu_pct": 10.0, "signal_dbm": -45, "tx_bitrate_mbps": 400.0, "tx_failed": 0, "ssid": "FAKECAR_NET_7731", "bssid": "02:11:22:33:44:55"}
+{"t": 1768046422.0, "kind": "metrics", "cpu_pct": 10.0, "signal_dbm": -45, "tx_bitrate_mbps": 400.0, "tx_failed": 0, "ssid": "FAKECAR_NET_7731", "bssid": "02:11:22:33:44:55"}
+{"t": 1768046423.0, "kind": "metrics", "cpu_pct": 10.0, "signal_dbm": -45, "tx_bitrate_mbps": 400.0, "tx_failed": 0, "ssid": "FAKECAR_NET_7731", "bssid": "02:11:22:33:44:55"}
+{"t": 1768046424.0, "kind": "metrics", "cpu_pct": 10.0, "signal_dbm": -45, "tx_bitrate_mbps": 400.0, "tx_failed": 0, "ssid": "FAKECAR_NET_7731", "bssid": "02:11:22:33:44:55"}

@@ -1,0 +1,912 @@
+version: "0.1.0"
+
+# Conformance cases for iap2. See SPEC.md, section Testing.
+# Bytes are lowercase hex strings. Cases marked (captured) use bytes recorded
+# from a real CarPlay head unit or iPhone.
+
+checksum:
+- name: "header of a bare acknowledgement (captured)"
+  input: "ff5a000940e7a600"
+  output: 209
+- name: "payload of AuthenticationSucceeded (captured)"
+  input: "40400006aa05"
+  output: 203
+- name: "empty input is 0"
+  input: ""
+  output: 0
+- name: "single zero byte"
+  input: "00"
+  output: 0
+- name: "single one byte"
+  input: "01"
+  output: 255
+- name: "sum wraps modulo 256"
+  input: "ffff"
+  output: 2
+- name: "sum of exactly 256 is 0"
+  input: "8080"
+  output: 0
+
+encode_packet:
+- name: "bare acknowledgement is 9 bytes (captured)"
+  input:
+    control:
+    - "ack"
+    seq: 231
+    ack: 166
+    session_id: 0
+    payload: ""
+  output: "ff5a000940e7a600d1"
+- name: "AuthenticationSucceeded on session 2 (captured)"
+  input:
+    control:
+    - "ack"
+    seq: 163
+    ack: 230
+    session_id: 2
+    payload: "40400006aa05"
+  output: "ff5a001040a3e602cc40400006aa05cb"
+- name: "authentication challenge from an iPhone (captured)"
+  input:
+    control:
+    - "ack"
+    seq: 68
+    ack: 119
+    session_id: 2
+    payload: "4040002aaa0200240000295edc4346f01a343d579fdff9562f18662a4ad76eeb0059ee81b10f16c68266"
+  output: "ff5a003440447702764040002aaa0200240000295edc4346f01a343d579fdff9562f18662a4ad76eeb0059ee81b10f16c682665e"
+- name: "SYN with a head unit's parameters"
+  input:
+    control:
+    - "syn"
+    seq: 43
+    ack: 0
+    session_id: 0
+    payload: "0101100003e801f40f00020002"
+  output: "ff5a0017802b0000e50101100003e801f40f00020002fb"
+- name: "SYN plus ACK"
+  input:
+    control:
+    - "ack"
+    - "syn"
+    seq: 157
+    ack: 43
+    session_id: 0
+    payload: "0101100003e801f40f00020002"
+  output: "ff5a0017c09d2b00080101100003e801f40f00020002fb"
+- name: "no flags"
+  input:
+    control: []
+    seq: 0
+    ack: 0
+    session_id: 0
+    payload: ""
+  output: "ff5a0009000000009e"
+- name: "every flag"
+  input:
+    control:
+    - "sleep"
+    - "rst"
+    - "eak"
+    - "ack"
+    - "syn"
+    seq: 255
+    ack: 255
+    session_id: 255
+    payload: ""
+  output: "ff5a0009f8ffffffa9"
+- name: "a flag listed twice counts once"
+  input:
+    control:
+    - "ack"
+    - "ack"
+    seq: 1
+    ack: 2
+    session_id: 3
+    payload: ""
+  output: "ff5a00094001020358"
+- name: "one-byte payload"
+  input:
+    control:
+    - "ack"
+    seq: 1
+    ack: 2
+    session_id: 3
+    payload: "00"
+  output: "ff5a000b40010203560000"
+- name: "512-byte payload, length field crosses one byte"
+  input:
+    control:
+    - "ack"
+    seq: 7
+    ack: 8
+    session_id: 1
+    payload: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+  output: "ff5a020a400708014b000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00"
+- name: "seq above 255 is an error"
+  input:
+    control:
+    - "ack"
+    seq: 256
+    ack: 0
+    session_id: 0
+    payload: ""
+  error: true
+- name: "negative ack is an error"
+  input:
+    control:
+    - "ack"
+    seq: 0
+    ack: -1
+    session_id: 0
+    payload: ""
+  error: true
+- name: "session id above 255 is an error"
+  input:
+    control:
+    - "ack"
+    seq: 0
+    ack: 0
+    session_id: 300
+    payload: ""
+  error: true
+- name: "unknown flag is an error"
+  input:
+    control:
+    - "fin"
+    seq: 0
+    ack: 0
+    session_id: 0
+    payload: ""
+  error: true
+
+decode_packet:
+- name: "bare acknowledgement (captured)"
+  input: "ff5a000940e7a600d1"
+  output:
+    control:
+    - "ack"
+    seq: 231
+    ack: 166
+    session_id: 0
+    payload: ""
+- name: "AuthenticationSucceeded (captured)"
+  input: "ff5a001040a3e602cc40400006aa05cb"
+  output:
+    control:
+    - "ack"
+    seq: 163
+    ack: 230
+    session_id: 2
+    payload: "40400006aa05"
+- name: "authentication challenge from an iPhone (captured)"
+  input: "ff5a003440447702764040002aaa0200240000295edc4346f01a343d579fdff9562f18662a4ad76eeb0059ee81b10f16c682665e"
+  output:
+    control:
+    - "ack"
+    seq: 68
+    ack: 119
+    session_id: 2
+    payload: "4040002aaa0200240000295edc4346f01a343d579fdff9562f18662a4ad76eeb0059ee81b10f16c68266"
+- name: "SYN"
+  input: "ff5a0017802b0000e50101100003e801f40f00020002fb"
+  output:
+    control:
+    - "syn"
+    seq: 43
+    ack: 0
+    session_id: 0
+    payload: "0101100003e801f40f00020002"
+- name: "every flag"
+  input: "ff5a0009f8010203a0"
+  output:
+    control:
+    - "syn"
+    - "ack"
+    - "eak"
+    - "rst"
+    - "sleep"
+    seq: 1
+    ack: 2
+    session_id: 3
+    payload: ""
+- name: "reserved control bits are ignored"
+  input: "ff5a00094701020351"
+  output:
+    control:
+    - "ack"
+    seq: 1
+    ack: 2
+    session_id: 3
+    payload: ""
+- name: "512-byte payload"
+  input: "ff5a020a400708014b000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff00"
+  output:
+    control:
+    - "ack"
+    seq: 7
+    ack: 8
+    session_id: 1
+    payload: "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff"
+- name: "empty input is an error"
+  input: ""
+  error: true
+- name: "eight bytes is too short"
+  input: "ff5a000940e7a600"
+  error: true
+- name: "wrong start bytes"
+  input: "ff5b000940e7a600d0"
+  error: true
+- name: "detect sequence is not a packet"
+  input: "ff550200ee10"
+  error: true
+- name: "bad header checksum"
+  input: "ff5a000940e7a600d2"
+  error: true
+- name: "bad payload checksum"
+  input: "ff5a001040a3e602cc40400006aa05ca"
+  error: true
+- name: "truncated payload"
+  input: "ff5a001040a3e602cc40400006aa05"
+  error: true
+- name: "trailing bytes after the packet"
+  input: "ff5a001040a3e602cc40400006aa05cb00"
+  error: true
+- name: "length field below 9 is an error"
+  input: "ff5a0008400102005c"
+  error: true
+- name: "length field of 10 is an error"
+  input: "ff5a000a400102005a00"
+  error: true
+
+split_stream:
+- name: "empty input"
+  input: ""
+  output:
+    frames: []
+    skipped: 0
+    rest: ""
+- name: "detect sequence (captured)"
+  input: "ff550200ee10"
+  output:
+    frames:
+    - &id001
+      type: "detect"
+    skipped: 0
+    rest: ""
+- name: "detect repeated twice"
+  input: "ff550200ee10ff550200ee10"
+  output:
+    frames:
+    - *id001
+    - *id001
+    skipped: 0
+    rest: ""
+- name: "one whole packet (captured)"
+  input: "ff5a000940e7a600d1"
+  output:
+    frames:
+    - &id002
+      type: "packet"
+      control:
+      - "ack"
+      seq: 231
+      ack: 166
+      session_id: 0
+      payload: ""
+    skipped: 0
+    rest: ""
+- name: "two packets in one buffer"
+  input: "ff5a000940e7a600d1ff5a001040a3e602cc40400006aa05cb"
+  output:
+    frames:
+    - *id002
+    - type: "packet"
+      control:
+      - "ack"
+      seq: 163
+      ack: 230
+      session_id: 2
+      payload: "40400006aa05"
+    skipped: 0
+    rest: ""
+- name: "detect then a packet"
+  input: "ff550200ee10ff5a000940e7a600d1"
+  output:
+    frames:
+    - *id001
+    - *id002
+    skipped: 0
+    rest: ""
+- name: "garbage before a detect is skipped"
+  input: "0102030405ff550200ee10"
+  output:
+    frames:
+    - *id001
+    skipped: 5
+    rest: ""
+- name: "garbage containing ff is skipped"
+  input: "ff00ff01ff5a000940e7a600d1"
+  output:
+    frames:
+    - *id002
+    skipped: 4
+    rest: ""
+- name: "only garbage"
+  input: "000102"
+  output:
+    frames: []
+    skipped: 3
+    rest: ""
+- name: "garbage ending in ff keeps the ff"
+  input: "0001ff"
+  output:
+    frames: []
+    skipped: 2
+    rest: "ff"
+- name: "a lone ff is kept"
+  input: "ff"
+  output:
+    frames: []
+    skipped: 0
+    rest: "ff"
+- name: "partial detect waits"
+  input: "ff5502"
+  output:
+    frames: []
+    skipped: 0
+    rest: "ff5502"
+- name: "short ff55 that cannot become a detect is an error"
+  input: "ff5507"
+  error: true
+- name: "partial header waits"
+  input: "ff5a000940"
+  output:
+    frames: []
+    skipped: 0
+    rest: "ff5a000940"
+- name: "partial payload waits"
+  input: "ff5a001040a3e602cc40400006aa"
+  output:
+    frames: []
+    skipped: 0
+    rest: "ff5a001040a3e602cc40400006aa"
+- name: "whole packet then a partial one"
+  input: "ff5a000940e7a600d1ff5a001040a3e6"
+  output:
+    frames:
+    - *id002
+    skipped: 0
+    rest: "ff5a001040a3e6"
+- name: "garbage, packet, garbage, partial detect"
+  input: "aaff5a000940e7a600d1bbccff55"
+  output:
+    frames:
+    - *id002
+    skipped: 3
+    rest: "ff55"
+- name: "ff55 that is not a detect is an error"
+  input: "ff5503000000"
+  error: true
+- name: "bad header checksum is an error"
+  input: "ff5a000940e7a600d2"
+  error: true
+- name: "bad header checksum is an error before the payload arrives"
+  input: "ff5a001040a3e602cd4040"
+  error: true
+- name: "bad payload checksum is an error"
+  input: "ff5a001040a3e602cc40400006aa05ca"
+  error: true
+- name: "an error fails the whole call"
+  input: "ff5a000940e7a600d1ff5a001040a3e602cc40400006aa05ca"
+  error: true
+- name: "length field of 10 is an error"
+  input: "ff5a000a400102005a"
+  error: true
+
+encode_syn:
+- name: "CFMOTO dash parameters (captured)"
+  input:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions: &id001
+    - id: 2
+      type: 0
+      version: 2
+  output: "0101100003e801f40f00020002"
+- name: "AUTO BOX style parameters, two sessions"
+  input:
+    version: 1
+    max_outstanding: 127
+    max_packet_length: 65535
+    retransmit_timeout_ms: 2000
+    cumulative_ack_timeout_ms: 1000
+    max_retransmissions: 30
+    max_cumulative_acks: 6
+    sessions:
+    - id: 1
+      type: 0
+      version: 1
+    - id: 2
+      type: 2
+      version: 1
+  output: "017fffff07d003e81e06010001020201"
+- name: "no sessions"
+  input:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions: []
+  output: "0101100003e801f40f00"
+- name: "max_packet_length above 65535 is an error"
+  input:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 65536
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions: *id001
+  error: true
+- name: "session id above 255 is an error"
+  input:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions:
+    - id: 256
+      type: 0
+      version: 1
+  error: true
+- name: "negative timeout is an error"
+  input:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: -1
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions: *id001
+  error: true
+
+decode_syn:
+- name: "CFMOTO dash parameters (captured)"
+  input: "0101100003e801f40f00020002"
+  output:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions:
+    - id: 2
+      type: 0
+      version: 2
+- name: "AUTO BOX style parameters, two sessions"
+  input: "017fffff07d003e81e06010001020201"
+  output:
+    version: 1
+    max_outstanding: 127
+    max_packet_length: 65535
+    retransmit_timeout_ms: 2000
+    cumulative_ack_timeout_ms: 1000
+    max_retransmissions: 30
+    max_cumulative_acks: 6
+    sessions:
+    - id: 1
+      type: 0
+      version: 1
+    - id: 2
+      type: 2
+      version: 1
+- name: "no sessions"
+  input: "0101100003e801f40f00"
+  output:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions: []
+- name: "unknown session type is kept as a number"
+  input: "0101100003e801f40f00030901"
+  output:
+    version: 1
+    max_outstanding: 1
+    max_packet_length: 4096
+    retransmit_timeout_ms: 1000
+    cumulative_ack_timeout_ms: 500
+    max_retransmissions: 15
+    max_cumulative_acks: 0
+    sessions:
+    - id: 3
+      type: 9
+      version: 1
+- name: "nine bytes is too short"
+  input: "0101100003e801f40f"
+  error: true
+- name: "a partial session entry is an error"
+  input: "0101100003e801f40f0002000203"
+  error: true
+
+encode_message:
+- name: "CallStateUpdate with no call, from an iPhone (captured)"
+  input:
+    id: 16725
+    params:
+    - id: 2
+      data: "00"
+  output: "4040000b41550005000200"
+- name: "NowPlayingUpdate, playing with elapsed time, from an iPhone (captured)"
+  input:
+    id: 20481
+    params:
+    - id: 1
+      data: "0005000001000800010001439d"
+  output: "404000175001001100010005000001000800010001439d"
+- name: "MediaLibraryInformation with no parameters, from an iPhone (captured)"
+  input:
+    id: 19457
+    params: []
+  output: "404000064c01"
+- name: "DeviceTimeUpdate from an iPhone (captured)"
+  input:
+    id: 19979
+    params:
+    - id: 0
+      data: "000000006a6edf2d"
+    - id: 1
+      data: "0258"
+    - id: 2
+      data: "00"
+  output: "4040001d4e0b000c0000000000006a6edf2d0006000102580005000200"
+- name: "DeviceLanguageUpdate from an iPhone (captured)"
+  input:
+    id: 19978
+    params:
+    - id: 0
+      data: "656e00"
+  output: "4040000d4e0a00070000656e00"
+- name: "DeviceInformationUpdate"
+  input:
+    id: 19977
+    params:
+    - id: 0
+      data: "5465737444657669636500"
+  output: "404000154e09000f00005465737444657669636500"
+- name: "WirelessCarPlayUpdate"
+  input:
+    id: 19981
+    params:
+    - id: 0
+      data: "01"
+  output: "4040000b4e0d0005000001"
+- name: "no parameters"
+  input:
+    id: 22274
+    params: []
+  output: "404000065702"
+- name: "AuthenticationSucceeded (captured)"
+  input:
+    id: 43525
+    params: []
+  output: "40400006aa05"
+- name: "empty parameter data"
+  input:
+    id: 43520
+    params:
+    - id: 0
+      data: ""
+  output: "4040000aaa0000040000"
+- name: "repeated parameter ids keep their order"
+  input:
+    id: 7425
+    params:
+    - id: 1
+      data: "02"
+    - id: 1
+      data: "01"
+  output: "404000101d0100050001020005000101"
+- name: "an id in no table is still big-endian"
+  input:
+    id: 4660
+    params: []
+  output: "404000061234"
+- name: "message id above 65535 is an error"
+  input:
+    id: 65536
+    params: []
+  error: true
+- name: "parameter id above 65535 is an error"
+  input:
+    id: 1
+    params:
+    - id: 70000
+      data: ""
+  error: true
+
+decode_messages:
+- name: "DeviceTimeUpdate from an iPhone (captured)"
+  input: "4040001d4e0b000c0000000000006a6edf2d0006000102580005000200"
+  output:
+  - id: 19979
+    params:
+    - id: 0
+      data: "000000006a6edf2d"
+    - id: 1
+      data: "0258"
+    - id: 2
+      data: "00"
+- name: "AuthenticationSucceeded (captured)"
+  input: "40400006aa05"
+  output:
+  - id: 43525
+    params: []
+- name: "authentication challenge from an iPhone (captured)"
+  input: "4040002aaa0200240000295edc4346f01a343d579fdff9562f18662a4ad76eeb0059ee81b10f16c68266"
+  output:
+  - id: 43522
+    params:
+    - id: 0
+      data: "295edc4346f01a343d579fdff9562f18662a4ad76eeb0059ee81b10f16c68266"
+- name: "CarPlayAvailability with both bearers, identifiers replaced"
+  input: "4040004b4300002600000005000001001d000130313233343536373839414243444546303132333435363700001f000100050000010016000130323a30303a30303a30303a30303a303100"
+  output:
+  - id: 17152
+    params:
+    - id: 0
+      data: "0005000001001d000130313233343536373839414243444546303132333435363700"
+    - id: 1
+      data: "00050000010016000130323a30303a30303a30303a30303a303100"
+- name: "two messages back to back"
+  input: "4040001d4e0b000c0000000000006a6edf2d00060001025800050002004040000d4e0a00070000656e00"
+  output:
+  - id: 19979
+    params:
+    - id: 0
+      data: "000000006a6edf2d"
+    - id: 1
+      data: "0258"
+    - id: 2
+      data: "00"
+  - id: 19978
+    params:
+    - id: 0
+      data: "656e00"
+- name: "empty parameter data"
+  input: "4040000aaa0000040000"
+  output:
+  - id: 43520
+    params:
+    - id: 0
+      data: ""
+- name: "empty input is an error"
+  input: ""
+  error: true
+- name: "wrong start bytes"
+  input: "404100065702"
+  error: true
+- name: "message length below 6 is an error"
+  input: "404000055702"
+  error: true
+- name: "message length past the end is an error"
+  input: "404000085702"
+  error: true
+- name: "trailing bytes that are not a message"
+  input: "40400006570200"
+  error: true
+- name: "parameter length below 4 is an error"
+  input: "4040000a570200030001"
+  error: true
+- name: "parameter past the end of its message is an error"
+  input: "4040000a570200050001"
+  error: true
+- name: "partial parameter header is an error"
+  input: "4040000857020005"
+  error: true
+
+encode_group:
+- name: "Wi-Fi group as in CarPlayStartSession"
+  input:
+  - id: 0
+    data: "436172506c61792d3132333400"
+  - id: 1
+    data: "313233343536373800"
+  - id: 2
+    data: "9d"
+  - id: 3
+    data: "666538303a3a313233343a353637383a396162633a6465663000"
+  output: "00110000436172506c61792d3132333400000d0001313233343536373800000500029d001e0003666538303a3a313233343a353637383a396162633a6465663000"
+- name: "empty list"
+  input: []
+  output: ""
+
+decode_group:
+- name: "wired bearer group, identifier replaced"
+  input: "0005000001001d000130313233343536373839414243444546303132333435363700"
+  output:
+  - id: 0
+    data: "01"
+  - id: 1
+    data: "30313233343536373839414243444546303132333435363700"
+- name: "Wi-Fi group as in CarPlayStartSession"
+  input: "00110000436172506c61792d3132333400000d0001313233343536373800000500029d001e0003666538303a3a313233343a353637383a396162633a6465663000"
+  output:
+  - id: 0
+    data: "436172506c61792d3132333400"
+  - id: 1
+    data: "313233343536373800"
+  - id: 2
+    data: "9d"
+  - id: 3
+    data: "666538303a3a313233343a353637383a396162633a6465663000"
+- name: "a parameter with empty data"
+  input: "00040007"
+  output:
+  - id: 7
+    data: ""
+- name: "empty data is not a group"
+  input: ""
+  error: true
+- name: "a string is not a group"
+  input: "5465737444657669636500"
+  error: true
+- name: "three bytes is too short"
+  input: "000400"
+  error: true
+- name: "parameter length below 4"
+  input: "00030001"
+  error: true
+- name: "parameter past the end"
+  input: "0006000101"
+  error: true
+
+encode_string:
+- name: "ASCII (captured)"
+  input: "en"
+  output: "656e00"
+- name: "empty string"
+  input: ""
+  output: "00"
+- name: "non-ASCII is UTF-8"
+  input: "Café"
+  output: "436166c3a900"
+
+decode_string:
+- name: "NUL-terminated (captured)"
+  input: "656e00"
+  output: "en"
+- name: "no terminator"
+  input: "656e"
+  output: "en"
+- name: "only a terminator"
+  input: "00"
+  output: ""
+- name: "empty data"
+  input: ""
+  output: ""
+- name: "bytes after the first NUL are ignored"
+  input: "616200636400"
+  output: "ab"
+- name: "UTF-8"
+  input: "c3a900"
+  output: "é"
+- name: "invalid UTF-8 is an error"
+  input: "ff00"
+  error: true
+- name: "invalid UTF-8 after the first NUL is ignored"
+  input: "6100ff"
+  output: "a"
+
+encode_uint:
+- name: "one byte"
+  input:
+    value: 157
+    size: 1
+  output: "9d"
+- name: "two bytes (captured)"
+  input:
+    value: 600
+    size: 2
+  output: "0258"
+- name: "four bytes"
+  input:
+    value: 7000
+    size: 4
+  output: "00001b58"
+- name: "eight bytes (captured)"
+  input:
+    value: 1785650989
+    size: 8
+  output: "000000006a6edf2d"
+- name: "largest eight-byte value"
+  input:
+    value: 18446744073709551615
+    size: 8
+  output: "ffffffffffffffff"
+- name: "zero"
+  input:
+    value: 0
+    size: 2
+  output: "0000"
+- name: "value too big for its size"
+  input:
+    value: 256
+    size: 1
+  error: true
+- name: "negative value"
+  input:
+    value: -1
+    size: 4
+  error: true
+- name: "size 3 is an error"
+  input:
+    value: 1
+    size: 3
+  error: true
+- name: "largest two-byte value"
+  input:
+    value: 65535
+    size: 2
+  output: "ffff"
+- name: "value too big for four bytes"
+  input:
+    value: 4294967296
+    size: 4
+  error: true
+
+decode_uint:
+- name: "one byte"
+  input: "9d"
+  output: 157
+- name: "two bytes"
+  input: "0258"
+  output: 600
+- name: "four bytes (captured)"
+  input: "00001b58"
+  output: 7000
+- name: "eight bytes"
+  input: "ffffffffffffffff"
+  output: 18446744073709551615
+- name: "empty is an error"
+  input: ""
+  error: true
+- name: "three bytes is an error"
+  input: "000102"
+  error: true
+- name: "five bytes is an error"
+  input: "0001020304"
+  error: true
+
+decode_uint16_list:
+- name: "message id list"
+  input: "1d021d03aa05"
+  output: [7426, 7427, 43525]
+- name: "one id"
+  input: "4301"
+  output: [17153]
+- name: "empty is an error"
+  input: ""
+  error: true
+- name: "odd length is an error"
+  input: "430143"
+  error: true

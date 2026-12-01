@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Carscreen location",
+  "version": "0.1.0",
+  "description": "Gives map sites (Google Maps, OpenStreetMap) the car's GPS position while carscreen runs a car session.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtXQs9Lq+0SPnTLsdjvHQ7u2btbcwFFI2ghGKp6lFxtEP4HtAHhkPv+KYKkcTCuM0oerLuoSt3qHWh91YKk9QJPLb7Ld0n5Jeee9GpurVeNrSOY/4XM0tGoSdU/dmBTXmTkvfnD9/GcZ41RL6505GFSRrER93xj2DFWuqVSiNR/ImXRCXvaGhvc8wbufh1u7ko1Cgp8g4yDUM37aa9KJoHlmFdEtsK+/4QqunLBLgc1s7nCflE4ltNo9ly9YdZLFmgYJrtIdMJhoUXqSCwo3LN84TTY6xDPu6eYiHHLxSM4seGw3caePGVQ1kxkOoJtKuB4GwgkQ3ma8yP4YJopridQIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.google.com/maps*",
+        "https://maps.google.com/*",
+        "https://www.openstreetmap.org/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.google.com/maps*",
+        "https://maps.google.com/*",
+        "https://www.openstreetmap.org/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

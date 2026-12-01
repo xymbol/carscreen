@@ -1,0 +1,7 @@
+{"t": 1768046419.0, "kind": "capture", "event": "start", "source": "portal", "size": "1280x480", "fps": 30}
+{"t": 1768046420.0, "kind": "capture", "seconds": 1.0, "src_buffers": 30, "frames": 30, "changed": 20, "bytes": 200000, "key_frames": 0}
+{"t": 1768046421.0, "kind": "capture", "seconds": 1.0, "src_buffers": 30, "frames": 30, "changed": 20, "bytes": 200000, "key_frames": 0}
+{"t": 1768046422.0, "kind": "capture", "seconds": 1.0, "src_buffers": 30, "frames": 30, "changed": 20, "bytes": 200000, "key_frames": 0}
+{"t": 1768046423.0, "kind": "capture", "seconds": 1.0, "src_buffers": 30, "frames": 30, "changed": 20, "bytes": 200000, "key_frames": 0}
+{"t": 1768046424.0, "kind": "capture", "seconds": 1.0, "src_buffers": 30, "frames": 30, "changed": 20, "bytes": 200000, "key_frames": 0}
+{"t": 1768046426.0, "kind": "capture", "event": "stall"}

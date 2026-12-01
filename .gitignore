@@ -1,0 +1,4 @@
+captures/*
+!captures/README.md
+__pycache__/
+target/

@@ -1,0 +1,2 @@
+# Fixture logs; the global *.log ignore would leave them out.
+!*.log

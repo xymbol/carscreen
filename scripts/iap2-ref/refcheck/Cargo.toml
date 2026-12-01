@@ -1,0 +1,12 @@
+[package]
+name = "refcheck"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+iap2-proto = { git = "https://github.com/cfraz89/carjack", rev = "7ec3e54b776dbbebe45e3c1f7b3b8b49ea348a0b" }
+deku = "0.20.3"
+bytes = "1"
+tokio-util = { version = "0.7", features = ["codec"] }
+serde_yaml = "0.9"
+hex = "0.4"

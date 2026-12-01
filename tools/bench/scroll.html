@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>carscreen scroll bench</title>
+<style>
+  body { margin: 0; font: 18px/1.5 system-ui, sans-serif; background: #fff; color: #111; }
+  p { margin: 0 24px; padding: 6px 0; border-bottom: 1px solid #ddd; }
+  p:nth-child(10n) { background: #e8f0ff; }
+</style>
+</head>
+<body>
+<script>
+  // A long page that scrolls itself smoothly at 240 px per second, then starts over.
+  for (let i = 1; i <= 2000; i++) {
+    const p = document.createElement("p");
+    p.textContent = String(i).padStart(4, "0") + "  Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.";
+    document.body.appendChild(p);
+  }
+  let last = performance.now();
+  function step(now) {
+    window.scrollBy(0, (now - last) * 0.24);
+    last = now;
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) window.scrollTo(0, 0);
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+</script>
+</body>
+</html>

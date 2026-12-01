@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.xymbol.carscreen",
+  "name": "Carscreen",
+  "version": "0.4.0",
+  "author": "Adrián Mugnolo",
+  "license": "MIT",
+  "description": "Use a car's CarPlay screen as a second monitor: status in the bar, your cars, pairing, connect and disconnect.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Carscreen",
+    "description": "Car screen status: no car, connecting, on the car screen",
+    "category": "Network",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

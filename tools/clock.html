@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>carscreen clock</title>
+<style>html, body { margin: 0; height: 100%; background: #808080; overflow: hidden; touch-action: none; }
+canvas { display: block; width: 100vw; height: 100vh; }</style>
+<canvas id="c"></canvas>
+<script>
+// Same layout as tools/stripes.py. With ?log=PORT, touches are posted to tools/touch_log.py.
+const BITS = 32, TOP = [0.10, 0.40], BOTTOM = [0.60, 0.90];
+const c = document.getElementById("c"), g = c.getContext("2d");
+const logPort = new URLSearchParams(location.search).get("log");
+const touches = [];
+
+function draw() {
+  const w = c.width = innerWidth, h = c.height = innerHeight;
+  const v = Date.now() % 4294967296, s = Math.floor(w / BITS);
+  g.fillStyle = "#808080"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < BITS; i++) {
+    const bit = Math.floor(v / 2 ** (BITS - 1 - i)) % 2;
+    g.fillStyle = bit ? "#fff" : "#000";
+    g.fillRect(i * s, h * TOP[0], s, h * (TOP[1] - TOP[0]));
+    g.fillStyle = bit ? "#000" : "#fff";
+    g.fillRect(i * s, h * BOTTOM[0], s, h * (BOTTOM[1] - BOTTOM[0]));
+  }
+  g.fillStyle = "#f00";
+  for (const t of touches.slice(-20)) { g.beginPath(); g.arc(t.x, t.y, 12, 0, 7); g.fill(); }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+for (const type of ["touchstart", "touchmove", "touchend"]) {
+  addEventListener(type, e => {
+    for (const t of e.changedTouches) {
+      touches.push({ x: t.clientX, y: t.clientY });
+      if (logPort) fetch(`http://127.0.0.1:${logPort}/`, { method: "POST", mode: "no-cors",
+        body: JSON.stringify({ type, id: t.identifier, x: t.clientX, y: t.clientY,
+                               w: innerWidth, h: innerHeight, ms: Date.now() }) });
+    }
+    e.preventDefault();
+  }, { passive: false });
+}
+</script>

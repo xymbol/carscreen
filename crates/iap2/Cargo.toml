@@ -1,0 +1,13 @@
+[package]
+name = "iap2"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "iAP2 link and control message byte formats, written clean room from libs/iap2/SPEC.md"
+
+[dependencies]
+
+[dev-dependencies]
+hex = "0.4"
+serde_yaml = "0.9"

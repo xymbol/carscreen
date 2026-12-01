@@ -1,0 +1,39 @@
+2026-01-10T12:00:12.000000Z  INFO carplay_sender::app_events: events socket: listening path=/run/user/1000/carscreen/events.sock
+2026-01-10T12:00:12.000100Z  INFO carplay_sender::session: sender identity loaded state_dir=/home/tester/.local/state/carscreen/sender pairing_id=6f1c2a90-1b2c-4d3e-8f90-0a1b2c3d4e5f
+2026-01-10T12:00:12.100000Z  INFO carplay_sender::session: step 1: control channel connected receiver=[fe80::1c2:3ff:fe44:5566%4]:7000
+2026-01-10T12:00:12.200000Z  INFO carplay_sender::pairing: pairing: receiver is known, skipping pair-setup address=02:11:22:33:44:55
+2026-01-10T12:00:12.500000Z  INFO carplay_sender::pairing: pair-verify M4: verified
+2026-01-10T12:00:12.600000Z  INFO carplay_sender::session: initial setup identity device_id=02:AA:BB:CC:DD:01 mac_address=02:AA:BB:CC:DD:02
+2026-01-10T12:00:12.700000Z  INFO carplay_sender::session: step 7: /info received name=Some("CarPlay") model=Some("Fake HU 2000") source_version=Some("320.17.6")
+2026-01-10T12:00:12.700100Z  INFO carplay_sender::session: /info response info={"pi": String("6f1c2a90-1b2c-4d3e-8f90-0a1b2c3d4e5f"), "firmwareRevision": String("10.01.03"), "OSInfo": String("OS"), "vin": String("WVWZZZ1JZXW000001")}
+2026-01-10T12:00:12.700200Z  INFO carplay_sender::session: /info: streaming to display 0 uuid=6f1c2a90-1b2c-4d3e-8f90-0a1b2c3d4e5f width=1280 height=480 physical_mm=(Some(202), Some(92)) max_fps=Some(30)
+2026-01-10T12:00:12.800000Z  INFO carplay_sender::session: display size from /info width=1280 height=480
+2026-01-10T12:00:13.000000Z  INFO carplay_sender::session: step 9: RECORD accepted
+2026-01-10T12:00:14.000000Z  INFO carplay_sender::video: video: sent config frame 0 (1280x480) bytes=40 flags=0
+2026-01-10T12:00:14.200000Z  INFO carplay_sender::session: modes: phone takes the screen (after RECORD): screen: head unit, audio: head unit -> screen: phone, audio: head unit
+2026-01-10T12:00:15.000000Z  INFO carplay_sender::audio: audio: first packet sent to=[fe80::1c2:3ff:fe44:5566%4]:6001 bytes=1000
+2026-01-10T12:00:16.000000Z  INFO carplay_sender::tunnel: tunnel: authentication and identification done
+2026-01-10T12:00:17.000000Z  INFO carplay_bluetooth::exchange: tunnel: location requested
+2026-01-10T12:00:18.000000Z  INFO carplay_bluetooth::exchange: tunnel: first location kinds=$GPRMC,$PASCD
+2026-01-10T12:00:18.000100Z  INFO carplay_bluetooth::link: iAP2 packet direction="rx" flags="ack" seq=0x10 ack=0xa0 session=10 len=80 messages=fffb[0]
+2026-01-10T12:00:18.000200Z TRACE carplay_sender::tunnel: tunnel: in n=10 data=ff5a003b40fba90a7e40400031fffb002b00002450415343442c33313333392e3237312c432c502c302c312c302e30302c312e3933392a3638004e
+2026-01-10T12:00:19.000000Z TRACE carplay_sender::tunnel: tunnel: in n=11 data=ff5a003b40fba90a7e40400031fffb00244750524d432c3132333531392c412c343830372e3033382c4e
+2026-01-10T12:00:19.000100Z  INFO carplay_bluetooth::link: iAP2 packet direction="rx" flags="ack" seq=0x11 ack=0xa0 session=10 len=80 messages=fffb[0]
+2026-01-10T12:00:19.500000Z TRACE carplay_sender::tunnel: tunnel: location $GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A
+2026-01-10T12:00:20.000100Z  INFO carplay_bluetooth::link: iAP2 packet direction="rx" flags="ack" seq=0x12 ack=0xa0 session=10 len=80 messages=fffb[0]
+2026-01-10T12:00:20.000200Z  INFO carplay_bluetooth::link: iAP2 packet direction="tx" flags="ack" seq=0xa0 ack=0x12 session=10 len=80 messages=fffb[0]
+2026-01-10T12:00:21.000000Z  INFO carplay_sender::touch: touch down slot 0 at (100, 200) on 1280x480 device=carscreen-touch
+2026-01-10T12:00:21.100000Z  INFO carplay_sender::touch: touch up slot 0 at (100, 200) on 1280x480 device=carscreen-touch
+2026-01-10T12:00:22.000000Z  INFO carplay_sender::touch: touch down slot 0 at (300, 200) on 1280x480 device=carscreen-touch
+2026-01-10T12:00:25.000000Z  INFO carplay_sender::session: events: setNightMode params={"nightMode": Boolean(true)}
+2026-01-10T12:00:26.000000Z  INFO carplay_sender::session: events: setNightMode params={"nightMode": Boolean(false)}
+2026-01-10T12:00:30.000000Z  INFO carplay_sender::session: modes: changeModes accepted: screen: phone, audio: phone -> screen: head unit (borrowed from the phone, 1 open), audio: phone request={"resources": Array([Dictionary({"borrowID": String("backupCamera"), "transferType": Integer(3)})])}
+2026-01-10T12:00:35.000000Z  INFO carplay_sender::session: modes: changeModes accepted: screen: head unit (borrowed from the phone, 1 open), audio: phone -> screen: head unit, audio: phone request={"resources": Array([Dictionary({"transferType": Integer(1)})])}
+2026-01-10T12:00:36.000000Z  INFO carplay_sender::session: screen: borrow over, taking the screen back
+2026-01-10T12:00:40.000000Z  INFO carplay_sender::session: modes: changeModes accepted: screen: phone, audio: phone -> screen: head unit, audio: phone request={"resources": Array([Dictionary({"transferType": Integer(1)})])}
+2026-01-10T12:00:45.000000Z  WARN carplay_sender::session: odd fix $GPRMC,123519,A,4807.038,N,01131.000,E,022.4,084.4,230394,003.1,W*6A from fe80::1c2:3ff:fe44:5566 vin WVWZZZ1JZXW000001
+2026-01-10T12:00:46.000000Z ERROR carplay_sender::session: wifi join failed ssid=FAKECAR_NET_7731 psk=s3cret-passphrase-99
+2026-01-10T12:00:47.000000Z  WARN carplay_sender::session: car shows code 482916 on fakecar-hu.local at /home/tester/x
+2026-01-10T12:00:50.000000Z DEBUG carplay_sender::audio: audio: streaming packet=5000 real=4990 silent=10 dropped=4
+2026-01-10T12:00:59.000000Z  INFO carplay_sender::session: stopping: tearing the streams down
+2026-01-10T12:01:00.000000Z  WARN carplay_sender::session: TEARDOWN was not answered

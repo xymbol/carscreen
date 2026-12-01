@@ -1,0 +1,1 @@
+=;wlan0;IPv4;CarPlay;_airplay._tcp;local;fakecar-hu.local;192.0.2.17;7000;"deviceid=02:11:22:33:44:55" "model=Fake HU 2000" "pi=6f1c2a90-1b2c-4d3e-8f90-0a1b2c3d4e5f" "srcvers=320.17.6"

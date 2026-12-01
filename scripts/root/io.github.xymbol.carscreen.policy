@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Lets the user at the computer run carscreen's root steps without a password: the phone
+     Bluetooth class and the car's firewall rule (scripts/root/carscreen-helper). -->
+<policyconfig>
+  <vendor>Carscreen</vendor>
+  <action id="io.github.xymbol.carscreen.helper">
+    <description>Prepare Bluetooth and the firewall for a car session</description>
+    <message>Carscreen needs to set the Bluetooth class or let the car through the firewall</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/carscreen-helper</annotate>
+  </action>
+</policyconfig>

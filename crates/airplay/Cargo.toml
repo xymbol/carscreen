@@ -1,0 +1,16 @@
+[package]
+name = "airplay"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "AirPlay sender byte formats, written clean room from libs/airplay/SPEC.md"
+
+[dependencies]
+chacha20poly1305 = "0.10"
+hkdf = "0.12"
+sha2 = "0.10"
+
+[dev-dependencies]
+hex = "0.4"
+serde_yaml = "0.9"

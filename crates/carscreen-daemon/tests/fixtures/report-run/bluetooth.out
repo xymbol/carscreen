@@ -1,0 +1,2 @@
+pairing device=02:AA:BB:CC:DD:01 code=482916
+wifi ssid="FAKECAR_NET_7731" details="/home/tester/.local/state/carscreen/bluetooth/wifi-details.json" channel=36 ipv6= port=7000 homekit_id=

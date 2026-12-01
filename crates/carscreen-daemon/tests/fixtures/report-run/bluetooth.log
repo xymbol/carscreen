@@ -1,0 +1,13 @@
+[2m2026-01-10T12:00:01.000000Z[0m [32m INFO[0m [2mcarplay_bluetooth::bluez[0m[2m:[0m discoverable; pairing with the car [3malias[0m[2m=[0mtester-laptop [3mcar[0m[2m=[0m02:11:22:33:44:55
+2026-01-10T12:00:02.000000Z  INFO carplay_bluetooth::bluez: car connection changed connected=true paired=true iap2=false
+2026-01-10T12:00:03.000000Z  INFO carplay_bluetooth::bluez: the car opened iAP2 order=auth-first
+2026-01-10T12:00:03.500000Z  INFO carplay_bluetooth::runner: iAP2 link up control_session=10 order=auth-first tunnel=false
+2026-01-10T12:00:03.600000Z  INFO carplay_bluetooth::exchange: head unit certificate ecc=true len=607
+2026-01-10T12:00:04.000000Z  INFO carplay_bluetooth::exchange: identified head_unit=My Fake Car accepted=[22274, 19981] sends=4e09 params=0,1
+2026-01-10T12:00:04.000100Z  INFO carplay_bluetooth::bluez: exchange other=Identified { head_unit: "My Fake Car" }
+2026-01-10T12:00:04.500000Z  INFO carplay_bluetooth::exchange: Wi-Fi details ssid=FAKECAR_NET_7731
+2026-01-10T12:00:20.000000Z  WARN carplay_bluetooth::bluez: iAP2 ended err=transport: Connection reset by peer (os error 104)
+2026-01-10T12:00:21.000000Z  WARN carplay_bluetooth::bluez: pairing failed: the car did not show up within 30s: deadline has elapsed car=02:AA:BB:CC:DD:01 attempt=1
+2026-01-10T12:00:30.000000Z  INFO carplay_bluetooth::bluez: car connection changed connected=true paired=true iap2=false
+2026-01-10T12:00:40.000000Z  WARN carplay_bluetooth::bluez: iAP2 ended err=transport: Connection reset by peer (os error 104)
+2026-01-10T12:05:00.000000Z  INFO carplay_bluetooth::bluez: adapter state restored

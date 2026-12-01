@@ -1,0 +1,8 @@
+{
+ "started": 1768046400.0,
+ "car": "02:11:22:33:44:55",
+ "car_name": "My Fake Car",
+ "commit": "abc1234",
+ "settings": "AUDIO=1 TOUCH=1 CARPLAY_IAP2_ANSWERS=stopped CARPLAY_CTRL_NAME=FAKECAR_NET_7731 CAR_WIFI=wlan0",
+ "label": "/home/tester/notes"
+}

@@ -1,0 +1,9 @@
+   Stay Awake on for the run
+2026-01-10T09:00:09-03:00 car wifi up on wlan0 (ssid FAKECAR_NET_7731), previous connection: Tester Home 5G
+wlan0         UP             192.0.2.50/24 fe80::1c2:3ff:fe44:5566/64
+   invited by ::ffff:192.0.2.17
+   fakecar-hu.local: IPv4 192.0.2.17, IPv6 fe80::1c2:3ff:fe44:5566
+   receiver: [fe80::1c2:3ff:fe44:5566%4]:7000
+Error: Connection activation failed: Secrets were required for 'FAKECAR_NET_7731' psk s3cret-passphrase-99
+Hint: use 'journalctl -xe NM_CONNECTION=6f1c2a90-1b2c-4d3e-8f90-0a1b2c3d4e5f + NM_DEVICE=wlan0' to get more details.
+2026-01-10T09:01:00-03:00 car wifi down on wlan0

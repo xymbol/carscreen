@@ -1,0 +1,3 @@
+09:00:10 ctrl: advertising _carplay-ctrl._tcp on port 8082, name=iPhone, txt=id=02:aa:bb:cc:dd:01 srcvers=1005.13.1, model=V53AP
+09:00:11 ctrl: connection from ::ffff:192.0.2.17
+09:00:11 ctrl: request from ::ffff:192.0.2.17 'GET /ctrl-int/1/connect HTTP/1.1'

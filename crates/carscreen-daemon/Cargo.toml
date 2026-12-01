@@ -1,0 +1,26 @@
+[package]
+name = "carscreen-daemon"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "carscreen's daemon: the control socket (libs/control) and the car sessions behind it"
+
+[[bin]]
+name = "carscreen-daemon"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+libc = "0.2"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[[bin]]
+name = "carscreen"
+path = "src/bin/carscreen.rs"

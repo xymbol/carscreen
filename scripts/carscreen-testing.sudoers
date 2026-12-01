@@ -1,0 +1,11 @@
+# carscreen car testing: the root steps of scripts/apply-*.sh and revert-*.sh, without a
+# password, for the installing user only. A template: scripts/apply-test-sudoers.sh fills in
+# @USER@ and @IFACE@ (the car's Wi-Fi card) and installs it into
+# /etc/sudoers.d/carscreen-testing; remove with scripts/revert-test-sudoers.sh.
+# The wildcards still limit each command to its purpose: write /etc/bluetooth/main.conf, add or
+# remove ufw allow-in rules on the car card, set the adapter class, restart bluetoothd.
+@USER@ ALL=(root) NOPASSWD: /usr/bin/btmgmt class 2 12
+@USER@ ALL=(root) NOPASSWD: /usr/bin/systemctl restart bluetooth
+@USER@ ALL=(root) NOPASSWD: /usr/bin/install -m 644 * /etc/bluetooth/main.conf
+@USER@ ALL=(root) NOPASSWD: /usr/bin/ufw allow in on @IFACE@ from * comment carscreen
+@USER@ ALL=(root) NOPASSWD: /usr/bin/ufw delete allow in on @IFACE@ from *

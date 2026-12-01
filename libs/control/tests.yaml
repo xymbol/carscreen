@@ -1,0 +1,423 @@
+# Conformance cases for control. See SPEC.md, section Testing.
+# Hand-written. Objects under expect are matched as subsets; t is never compared.
+version: 0.1.1
+
+permissions:
+- {role: app, cmd: hello, allowed: true}
+- {role: app, cmd: get_state, allowed: true}
+- {role: app, cmd: hold, allowed: true}
+- {role: app, cmd: release, allowed: true}
+- {role: app, cmd: set_auto_connect, allowed: false}
+- {role: app, cmd: pair_start, allowed: false}
+- {role: app, cmd: pair_accept, allowed: false}
+- {role: app, cmd: pair_reject, allowed: false}
+- {role: app, cmd: pair_cancel, allowed: false}
+- {role: app, cmd: disconnect, allowed: false}
+- {role: app, cmd: take_screen, allowed: false}
+- {role: app, cmd: forget_car, allowed: false}
+- {role: app, cmd: rename_car, allowed: false}
+- {role: app, cmd: set_feature, allowed: false}
+- {role: app, cmd: connect, allowed: false}
+- {role: app, cmd: set_themes, allowed: false}
+- {role: user, cmd: hold, allowed: true}
+- {role: user, cmd: set_auto_connect, allowed: true}
+- {role: user, cmd: pair_start, allowed: true}
+- {role: user, cmd: take_screen, allowed: true}
+- {role: user, cmd: forget_car, allowed: true}
+- {role: user, cmd: set_feature, allowed: true}
+- {role: user, cmd: connect, allowed: true}
+- {role: user, cmd: set_themes, allowed: true}
+
+feature_active:
+- {setting: "on", holds: 0, active: true}
+- {setting: "on", holds: 2, active: true}
+- {setting: "off", holds: 0, active: false}
+- {setting: "off", holds: 1, active: false}
+- {setting: auto, holds: 0, active: false}
+- {setting: auto, holds: 1, active: true}
+
+exchanges:
+- name: hello and a full snapshot on connect
+  steps:
+  - connect: true
+    expect:
+    - {event: hello, version: 0.1.1, source: carscreen}
+    - event: state
+      auto_connect: false
+      session: {state: "off", car: null, screen: null, error: null}
+      cars: []
+      pairing: null
+      uplink: {kind: none}
+      features:
+        sound: {setting: "on", active: true}
+        touch: {setting: "on", active: true}
+        location: {setting: auto, active: false, held_by: []}
+        events: {setting: "on", active: true, held_by: []}
+        night_sync: {setting: "on", active: true, day_theme: Flexoki Light, night_theme: Tokyo Night}
+
+- name: client hello is answered with the id echoed
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: 1, client: bar, role: user}
+    expect:
+    - {event: reply, id: 1, cmd: hello, ok: true}
+
+- name: second hello is not now
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: 1, client: bar, role: user}
+  - send: {cmd: hello, id: 2, client: bar, role: user}
+    expect:
+    - {event: reply, id: 2, cmd: hello, ok: false, error: {code: not_now}}
+
+- name: unknown role
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: x, client: bar, role: admin}
+    expect:
+    - {event: reply, id: x, cmd: hello, ok: false, error: {code: bad_args}}
+
+- name: unknown command keeps a string id
+  steps:
+  - connect: true
+  - send: {cmd: fly, id: abc}
+    expect:
+    - {event: reply, id: abc, cmd: fly, ok: false, error: {code: unknown_command}}
+
+- name: a line that is not JSON
+  steps:
+  - connect: true
+  - send_raw: "{cmd: oops\n"
+    expect:
+    - {event: reply, cmd: null, ok: false, error: {code: bad_args}}
+
+- name: a request without id gets a reply without id
+  steps:
+  - connect: true
+  - send: {cmd: get_state}
+    expect:
+    - {event: reply, cmd: get_state, ok: true, state: {session: {state: "off"}}}
+
+- name: an app may not change settings
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: 1, client: gauges, role: app}
+  - send: {cmd: set_feature, id: 2, feature: location, value: "on"}
+    expect:
+    - {event: reply, id: 2, ok: false, error: {code: forbidden}}
+
+- name: without hello a client is an app
+  steps:
+  - connect: true
+  - send: {cmd: set_auto_connect, id: 1, "on": true}
+    expect:
+    - {event: reply, id: 1, ok: false, error: {code: forbidden}}
+
+- name: the user turns auto-connect on, every client sees it
+  steps:
+  - {client: bar, connect: true}
+  - {client: gauges, connect: true}
+  - client: bar
+    send: {cmd: hello, id: 1, client: bar, role: user}
+  - client: bar
+    send: {cmd: set_auto_connect, id: 2, "on": true}
+    expect:
+    - {event: reply, id: 2, ok: true}
+    - {event: state, auto_connect: true}
+    expect_others:
+    - {event: state, auto_connect: true}
+
+- name: set_feature with a value the feature does not take
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: 1, role: user}
+  - send: {cmd: set_feature, id: 2, feature: touch, value: auto}
+    expect:
+    - {event: reply, id: 2, ok: false, error: {code: bad_args}}
+  - send: {cmd: set_feature, id: 3, feature: warp, value: "on"}
+    expect:
+    - {event: reply, id: 3, ok: false, error: {code: bad_args}}
+
+- name: an app holds location, which also holds events, until it closes
+  given:
+    features:
+      events: {setting: auto}
+  steps:
+  - {client: gauges, connect: true}
+  - client: gauges
+    send: {cmd: hello, id: 1, client: gauges, role: app}
+  - client: gauges
+    send: {cmd: hold, id: 2, feature: location}
+    expect:
+    - {event: reply, id: 2, ok: true, active: true}
+    - event: state
+      features:
+        location: {setting: auto, active: true, held_by: [gauges]}
+        events: {setting: auto, active: true, held_by: [gauges]}
+  - {client: bar, connect: true}
+  - client: gauges
+    close: true
+    expect_others:
+    - event: state
+      features:
+        location: {setting: auto, active: false, held_by: []}
+        events: {setting: auto, active: false, held_by: []}
+
+- name: the user setting off wins over a hold
+  given:
+    features:
+      location: {setting: "off"}
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: 1, client: gauges, role: app}
+  - send: {cmd: hold, id: 2, feature: location}
+    expect:
+    - {event: reply, id: 2, ok: true, active: false}
+    - event: state
+      features:
+        location: {setting: "off", active: false, held_by: [gauges]}
+
+- name: two connections with the same name hold twice
+  steps:
+  - {client: a, connect: true}
+  - {client: b, connect: true}
+  - client: a
+    send: {cmd: hello, client: cartop, role: app}
+  - client: b
+    send: {cmd: hello, client: cartop, role: app}
+  - client: a
+    send: {cmd: hold, feature: location}
+  - client: b
+    send: {cmd: hold, feature: location}
+    expect:
+    - {event: reply, ok: true, active: true}
+    - event: state
+      features:
+        location: {active: true, held_by: [cartop, cartop]}
+  - client: a
+    close: true
+    expect_others:
+    - event: state
+      features:
+        location: {active: true, held_by: [cartop]}
+
+- name: hold on a feature without auto
+  steps:
+  - connect: true
+  - send: {cmd: hold, id: 1, feature: touch}
+    expect:
+    - {event: reply, id: 1, ok: false, error: {code: bad_args}}
+
+- name: release without a hold is accepted
+  steps:
+  - connect: true
+  - send: {cmd: release, id: 1, feature: location}
+    expect:
+    - {event: reply, id: 1, ok: true}
+
+- name: pairing, accepted
+  steps:
+  - connect: true
+  - send: {cmd: hello, id: 1, client: bar, role: user}
+  - send: {cmd: pair_start, id: 2}
+    expect:
+    - {event: reply, id: 2, ok: true}
+    - {event: state, pairing: {state: discoverable}}
+  - send: {cmd: pair_start, id: 3}
+    expect:
+    - {event: reply, id: 3, ok: false, error: {code: not_now}}
+  - daemon: {pairing_code: {code: "482913", car_name: Peugeot}}
+    expect:
+    - {event: state, pairing: {state: confirm, code: "482913", car_name: Peugeot}}
+  - send: {cmd: pair_accept, id: 4}
+    expect:
+    - {event: reply, id: 4, ok: true}
+    - {event: state, pairing: {state: finishing, car_name: Peugeot}}
+  - daemon: {paired: {car: {id: c1, name: Peugeot, protocols: [carplay]}}}
+    expect:
+    - event: state
+      pairing: {state: done, car: {id: c1, name: Peugeot}}
+      cars: [{id: c1, name: Peugeot, protocols: [carplay], last_seen: null}]
+
+- name: pairing, rejected
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: pair_start}
+  - daemon: {pairing_code: {code: "111111", car_name: Toyota}}
+  - send: {cmd: pair_reject, id: 9}
+    expect:
+    - {event: reply, id: 9, ok: true}
+    - {event: state, pairing: {state: failed, reason: rejected}, cars: []}
+
+- name: pairing, the car refuses after the accept
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: pair_start}
+  - daemon: {pairing_code: {code: "222222", car_name: Toyota}}
+  - send: {cmd: pair_accept, id: 3}
+  - daemon: {pairing_failed: {reason: rejected}}
+    expect:
+    - {event: state, pairing: {state: failed, reason: rejected}, cars: []}
+  - daemon: {pairing_failed: {reason: timeout}}
+    expect: []
+
+- name: pairing, cancelled while discoverable
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: pair_start}
+  - send: {cmd: pair_cancel, id: 5}
+    expect:
+    - {event: reply, id: 5, ok: true}
+    - {event: state, pairing: {state: failed, reason: cancelled}}
+
+- name: accept with no code shown
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: pair_accept, id: 1}
+    expect:
+    - {event: reply, id: 1, ok: false, error: {code: not_now}}
+
+- name: a known car connects and its screen is borrowed and taken back
+  given:
+    auto_connect: true
+    cars: [{id: c1, name: Peugeot, protocols: [carplay], last_seen: null}]
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: take_screen, id: 1}
+    expect:
+    - {event: reply, id: 1, ok: false, error: {code: not_now}}
+  - daemon: {car_found: {car: c1}}
+    expect:
+    - {event: state, session: {state: found, car: {id: c1, name: Peugeot}}}
+  - daemon: {screen_on: {protocol: carplay, screen: {width: 1060, height: 480, fps: 30}}}
+    expect:
+    - event: state
+      session:
+        state: on_screen
+        protocol: carplay
+        car: {id: c1, name: Peugeot}
+        screen: {width: 1060, height: 480, fps: 30}
+  - send: {cmd: pair_start, id: 2}
+    expect:
+    - {event: reply, id: 2, ok: false, error: {code: not_now}}
+  - daemon: {borrowed: true}
+    expect:
+    - {event: state, session: {state: borrowed}}
+  - send: {cmd: take_screen, id: 3}
+    expect:
+    - {event: reply, id: 3, ok: true}
+  - daemon: {unborrowed: true}
+    expect:
+    - {event: state, session: {state: on_screen}}
+  - send: {cmd: disconnect, id: 4}
+    expect:
+    - {event: reply, id: 4, ok: true}
+    - {event: state, session: {state: stopping}}
+  - daemon: {session_ended: true}
+    expect:
+    - {event: state, session: {state: "off", car: null, screen: null}}
+
+- name: disconnect with no session
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: disconnect, id: 1}
+    expect:
+    - {event: reply, id: 1, ok: false, error: {code: not_now}}
+
+- name: rename and forget a car
+  given:
+    cars: [{id: c1, name: Peugeot, protocols: [carplay], last_seen: 1795995749.4}]
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: rename_car, id: 1, car: c1, name: "Peugeot 208"}
+    expect:
+    - {event: reply, id: 1, ok: true}
+    - {event: state, cars: [{id: c1, name: "Peugeot 208"}]}
+  - send: {cmd: rename_car, id: 2, car: c1, name: ""}
+    expect:
+    - {event: reply, id: 2, ok: false, error: {code: bad_args}}
+  - send: {cmd: rename_car, id: 3, car: c9, name: Other}
+    expect:
+    - {event: reply, id: 3, ok: false, error: {code: bad_args}}
+  - send: {cmd: forget_car, id: 4, car: c1}
+    expect:
+    - {event: reply, id: 4, ok: true}
+    - {event: state, cars: []}
+
+- name: connect a known car by hand with auto-connect off
+  given:
+    cars: [{id: c1, name: Peugeot, protocols: [carplay], last_seen: null}]
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: connect, id: 1, car: c9}
+    expect:
+    - {event: reply, id: 1, ok: false, error: {code: bad_args}}
+  - send: {cmd: connect, id: 2, car: c1}
+    expect:
+    - {event: reply, id: 2, ok: true}
+    - {event: state, auto_connect: false, session: {state: connecting, car: {id: c1, name: Peugeot}}}
+  - send: {cmd: connect, id: 3, car: c1}
+    expect:
+    - {event: reply, id: 3, ok: false, error: {code: not_now}}
+
+- name: a failed session shows its error and connect starts again
+  given:
+    cars: [{id: c1, name: Peugeot, protocols: [carplay], last_seen: null}]
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: connect, car: c1}
+  - daemon: {error: {code: car_wifi, message: "the car's network did not answer"}}
+    expect:
+    - {event: state, session: {state: error, error: {code: car_wifi}}}
+  - send: {cmd: connect, id: 1, car: c1}
+    expect:
+    - {event: reply, id: 1, ok: true}
+    - {event: state, session: {state: connecting, error: null}}
+
+- name: sound waits for the next session, events change at once
+  given:
+    cars: [{id: c1, name: Peugeot, protocols: [carplay], last_seen: null}]
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: connect, car: c1}
+  - send: {cmd: set_feature, id: 1, feature: sound, value: "off"}
+    expect:
+    - {event: reply, id: 1, ok: true}
+    - {event: state, features: {sound: {setting: "off", active: true, pending: true}}}
+  - send: {cmd: set_feature, id: 2, feature: events, value: "off"}
+    expect:
+    - {event: reply, id: 2, ok: true}
+    - {event: state, features: {events: {setting: "off", active: false}}}
+  - send: {cmd: disconnect}
+  - daemon: {session_ended: true}
+    expect:
+    - {event: state, features: {sound: {setting: "off", active: false}}}
+
+- name: the night themes
+  steps:
+  - connect: true
+  - send: {cmd: hello, role: user}
+  - send: {cmd: set_themes, id: 1, day: Catppuccin Latte, night: Kanagawa}
+    expect:
+    - {event: reply, id: 1, ok: true}
+    - {event: state, features: {night_sync: {day_theme: Catppuccin Latte, night_theme: Kanagawa}}}
+  - send: {cmd: set_themes, id: 2, day: "", night: Kanagawa}
+    expect:
+    - {event: reply, id: 2, ok: false, error: {code: bad_args}}
+
+- name: the uplink changes
+  steps:
+  - connect: true
+  - daemon: {uplink: {kind: phone_usb, interface: enp0s20f0u2, name: iPhone}}
+    expect:
+    - {event: state, uplink: {kind: phone_usb, name: iPhone}}
