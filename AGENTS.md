@@ -46,7 +46,11 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   `effknklbmbfjbpcgmllbmfafhgnigcoe` that the host registration allows; keep them in step.
 - The Omarchy bar widget (plus popup), a client of the control socket, has its own repo:
   https://github.com/xymbol/carscreen-plugin. `scripts/apply-plugin.sh` adds it with `omarchy
-  plugin add`, or links a checkout given in `CARSCREEN_PLUGIN_DIR`.
+  plugin add`, or links a checkout given in `CARSCREEN_PLUGIN_DIR`. carscreen and the
+  plugin share a version number (the crates' `version` and the plugin's `manifest.json`) and
+  are released together. The specs in `libs/` keep their own versions: they version the
+  contracts, each reaches 1.0 on its own when it is stable, and a release names the ones it
+  speaks (the plugin speaks libs/control).
 - `captures/` is gitignored apart from its README. Field logs and reviews stay local.
 
 ## Commands
