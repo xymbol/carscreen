@@ -141,7 +141,6 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   `hl.dsp.window.move({ workspace = "<id>", follow = false, window = "address:<addr>" })`.
 - The ScreenCast portal uses the restore token from `tools/stream_tx.py`. Never script an
   answer to the picker.
-- `omarchy restart shell` clears stale QML IPC handlers after plugin edits.
 - Never edit `tools/car-test.sh` while a run is going: bash reads the script as it runs, and
   the run dies with a syntax error (it still cleans up).
 - `pkill -f` patterns match the shell running them. Use bracket patterns, and keep the
