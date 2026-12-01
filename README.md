@@ -90,7 +90,6 @@ In a car without the daemon: `tools/car-test.sh start <car Bluetooth address>`.
 | `tools/` | car test, capture, latency and touch tools (Python and shell) |
 | `browser/` | Chromium extension that gives map pages the car's GPS position |
 | `scripts/` | `apply-*.sh` / `revert-*.sh` for every system change, plus spec-side reference tools |
-| `plugin/` | the Omarchy bar widget and popup |
 | `captures/` | local recordings, never committed |
 
 ## How it is built

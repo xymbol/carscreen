@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Link the bar plugin (plugin/) into Omarchy's plugins and enable it on the bar. A link, so
-# changes in the repo apply (the shell reloads the plugin on its own).
+# Add the bar widget (https://github.com/xymbol/carscreen-plugin) and enable it on the bar.
+# With CARSCREEN_PLUGIN_DIR set to a checkout, link that instead, so edits apply at once.
 source "$(dirname "$0")/lib.sh"
 ID=io.github.xymbol.carscreen
-SRC="$(cd "$(dirname "$0")/../plugin" && pwd)"
+URL=https://github.com/xymbol/carscreen-plugin
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$ID"
-if [ -e "$DEST" ] && [ "$(readlink -f "$DEST")" != "$SRC" ]; then
-  echo "$DEST exists and is not this repo's plugin; remove it first (omarchy plugin remove $ID)" >&2
-  exit 1
+if [ -n "${CARSCREEN_PLUGIN_DIR:-}" ]; then
+  mkdir -p "$(dirname "$DEST")"
+  ln -sfn "$(cd "$CARSCREEN_PLUGIN_DIR" && pwd)" "$DEST"
+  omarchy plugin enable "$ID" --section right >/dev/null
+  log "plugin linked from $CARSCREEN_PLUGIN_DIR and enabled"
+elif [ -e "$DEST" ]; then
+  omarchy plugin enable "$ID" --section right >/dev/null
+  log "plugin already installed; enabled"
+else
+  omarchy plugin add "$URL" --enable --yes
+  log "plugin added from $URL"
 fi
-mkdir -p "$(dirname "$DEST")"
-ln -sfn "$SRC" "$DEST"
-omarchy plugin enable "$ID" --section right >/dev/null
-log "plugin linked at $DEST and enabled"

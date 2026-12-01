@@ -56,7 +56,7 @@ if [ -n "${UPLINK:-}" ]; then
   echo "UPLINK= is gone: run 'tools/car-test.sh uplink' once before the runs instead." >&2; exit 1
 fi
 STATUS="$STATE/status.json"
-# Status for the Carscreen bar widget (plugin/): state off|found|connecting|streaming|error.
+# Status for the Carscreen bar widget (carscreen-plugin): state off|found|connecting|streaming|error.
 status() {
   mkdir -p "$STATE"
   /usr/bin/python3 -c 'import json,sys; print(json.dumps({"state": sys.argv[1], "detail": sys.argv[2]}))' \

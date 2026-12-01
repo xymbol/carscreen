@@ -22,8 +22,10 @@ from the car screen. First uses:
   accepted on the laptop. It serves the control socket (libs/control).
 - **The `carscreen` command**, a client of that socket: status, connect, pair, watch and the
   rest.
-- **The Omarchy bar widget** (`plugin/`), optional, another client of the socket: state,
-  the switch, known cars, "Pair a car", and where the internet comes from.
+- **The Omarchy bar widget**
+  ([carscreen-plugin](https://github.com/xymbol/carscreen-plugin)), optional, another client
+  of the socket: state, the switch, known cars, "Pair a car", and where the internet comes
+  from.
 - **`./install.sh`** checks the computer, installs what is missing, applies the system
   settings through the `scripts/apply-*.sh` pairs, and adds a small root helper with a polkit
   rule, so sessions set the Bluetooth class and the car's firewall rule without a password.
@@ -76,8 +78,8 @@ never from the car link. Product code is protocol neutral; each protocol has its
 
 1. **0.1 with outside testers** on other cars and laptops: they paste `carscreen report`
    into the "Car report" issue form (TESTING.md, CONTRIBUTING.md).
-2. **Packaging**: an Arch package for the backend (daemon, sender, scripts) and a separate
-   repo for the Omarchy plugin.
+2. **Packaging**: an Arch package for the backend (daemon, sender, scripts). The bar widget
+   already has its own repo, carscreen-plugin, for plugins.omarchy.org.
 3. **Compatibility reports.** Today a tester runs `carscreen report` and files it by hand.
    Later the daemon keeps a profile per known car (pairing, what worked, what failed, bench
    numbers). Never during a session: when the laptop is online, the widget offers to share a

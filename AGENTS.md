@@ -44,8 +44,9 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   socket), registered by `scripts/apply-browser-location.sh`; the extension is loaded by hand
   from chrome://extensions (Developer mode, Load unpacked). Its manifest `key` pins the ID
   `effknklbmbfjbpcgmllbmfafhgnigcoe` that the host registration allows; keep them in step.
-- `plugin/`: Omarchy shell plugin (bar widget plus popup), a client of the control socket.
-  It is installed as a symlink at `~/.config/omarchy/plugins/io.github.xymbol.carscreen`.
+- The Omarchy bar widget (plus popup), a client of the control socket, has its own repo:
+  https://github.com/xymbol/carscreen-plugin. `scripts/apply-plugin.sh` adds it with `omarchy
+  plugin add`, or links a checkout given in `CARSCREEN_PLUGIN_DIR`.
 - `captures/` is gitignored apart from its README. Field logs and reviews stay local.
 
 ## Commands
