@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Build carscreen-daemon and install it as a systemd user service (carscreen.service) that
-# starts with the graphical session, with the carscreen command linked into ~/.local/bin. It runs from this checkout, so rebuild and restart it
-# after changes: re-run this script.
+# From a checkout: build carscreen-daemon and install it as a systemd user service
+# (carscreen.service) that starts with the graphical session, with the carscreen command linked
+# into ~/.local/bin. It runs from the checkout, so rebuild and restart it after changes: re-run
+# this script. The package ships its own unit (pkgbuild/carscreen.service); keep them in step.
 source "$(dirname "$0")/lib.sh"
-REPO="$(cd "$(dirname "$0")/.." && pwd)"
+REPO="$CARSCREEN_DIR"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 (cd "$REPO/crates/carscreen-daemon" && CARGO_NET_GIT_FETCH_WITH_CLI=true cargo build --release -q)
 mkdir -p "$UNIT_DIR"
@@ -15,7 +16,10 @@ After=graphical-session.target
 
 [Service]
 Environment=CARSCREEN_BUILD=release
+# The theme hook keeps the car screen's size across theme switches, while the daemon runs.
+ExecStartPre=-$REPO/scripts/apply-theme-hook.sh
 ExecStart=$REPO/crates/carscreen-daemon/target/release/carscreen-daemon --repo $REPO
+ExecStopPost=-$REPO/scripts/revert-theme-hook.sh
 Restart=on-failure
 RestartSec=5
 # SIGTERM to the daemon only; it undoes a running session (up to 90 s) before it exits.

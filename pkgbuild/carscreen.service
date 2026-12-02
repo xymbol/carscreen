@@ -1,0 +1,18 @@
+[Unit]
+Description=carscreen: the car's screen as a second monitor
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# The theme hook keeps the car screen's size across theme switches, while the daemon runs.
+ExecStartPre=-/usr/lib/carscreen/scripts/apply-theme-hook.sh
+ExecStart=/usr/lib/carscreen/bin/carscreen-daemon --repo /usr/lib/carscreen
+ExecStopPost=-/usr/lib/carscreen/scripts/revert-theme-hook.sh
+Restart=on-failure
+RestartSec=5
+# SIGTERM to the daemon only; it undoes a running session (up to 90 s) before it exits.
+KillMode=mixed
+TimeoutStopSec=150
+
+[Install]
+WantedBy=graphical-session.target

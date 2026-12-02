@@ -1,0 +1,26 @@
+post_install() {
+  # Passwordless sudo rules from carscreen's development scripts; the root helper replaces them.
+  [ -e /etc/sudoers.d/carscreen-testing ] && rm -f /etc/sudoers.d/carscreen-testing \
+    && echo "Removed /etc/sudoers.d/carscreen-testing (no longer used)."
+  echo "Turn carscreen on from its bar widget, or with:"
+  echo "  systemctl --user enable --now carscreen.service"
+  echo "The widget: omarchy plugin add https://github.com/xymbol/carscreen-plugin --enable"
+  echo "carscreen-check says whether this computer is ready."
+}
+
+post_upgrade() {
+  [ -e /etc/sudoers.d/carscreen-testing ] && rm -f /etc/sudoers.d/carscreen-testing \
+    && echo "Removed /etc/sudoers.d/carscreen-testing (no longer used)."
+  return 0
+}
+
+pre_remove() {
+  # What carscreen's root helper changed: its lines in /etc/bluetooth/main.conf (this restarts
+  # bluetoothd) and the car's firewall rules. Each user turns carscreen off first, from the
+  # widget or with: systemctl --user disable --now carscreen.service
+  /usr/lib/carscreen/carscreen-helper bt-config-revert \
+    || echo "carscreen: could not take its lines out of /etc/bluetooth/main.conf; check it by hand."
+  /usr/lib/carscreen/carscreen-helper firewall-clear-all \
+    || echo "carscreen: some firewall rules tagged carscreen are left; see: ufw status"
+  return 0
+}

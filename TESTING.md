@@ -16,13 +16,14 @@ in two cars so far (README.md, "Tested vehicles"); yours is what we want to lear
 ## Install
 
 ```sh
-git clone https://github.com/xymbol/carscreen carscreen && cd carscreen
-./install.sh --check     # what is missing, changes nothing
-./install.sh             # asks first; your sudo password once
+git clone https://github.com/xymbol/carscreen
+cd carscreen/pkgbuild && makepkg -si   # builds the release; asks for your sudo password
+omarchy plugin add https://github.com/xymbol/carscreen-plugin --enable
+carscreen-check          # what is missing, changes nothing
 ```
 
-It restarts Bluetooth once (headphones drop for a moment). `./uninstall.sh` undoes the
-system changes; README.md "Try it" lists what it keeps.
+Then click the car icon on the bar and turn carscreen on. The first car session restarts
+Bluetooth once (headphones drop for a moment). README.md "Try it" says how to remove it.
 
 ## In the car
 
@@ -86,12 +87,14 @@ only if a maintainer asks, and then privately.
 
 ## Testing with an agent
 
-A coding agent (Claude Code, Codex or similar) can run the test with you. Start it in the
-carscreen folder and give it this section. To the agent:
+A coding agent (Claude Code, Codex or similar) can run the test with you. Give it this
+section. To the agent:
 
-1. Check the computer with `./install.sh --check` and explain anything missing in plain words.
-2. Install only when the tester approves. `./install.sh` asks for their sudo password; let
-   them type it.
+1. Install only when the tester approves: README.md "Try it" has the commands; `makepkg -si`
+   asks for their sudo password, let them type it. Then add the widget (`omarchy plugin add
+   https://github.com/xymbol/carscreen-plugin --enable`).
+2. Check the computer with `carscreen-check` and explain anything missing in plain words. Turn
+   carscreen on with `systemctl --user enable --now carscreen.service` (or the widget).
 3. Run `carscreen status` and confirm the daemon answers.
 4. In the car, go through "What we want to learn" one item at a time. Tell the tester what to
    do, follow the session with `carscreen watch`, ask what they saw, and note each answer as

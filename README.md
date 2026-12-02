@@ -68,16 +68,33 @@ See PROGRESS.md for where things stand and what is next.
 
 ## Try it
 
-Install (checks the computer first; `./uninstall.sh` undoes it, but keeps the packages it
-installed, the `carscreen-car` Wi-Fi profile and, without `--purge`, the logs and known cars in
-`~/.local/state/carscreen`):
+Build and install the `carscreen` package, add the bar widget, then click the car icon on the
+bar and turn carscreen on:
 
 ```sh
-./install.sh --check
-./install.sh
+git clone https://github.com/xymbol/carscreen
+cd carscreen/pkgbuild && makepkg -si
+omarchy plugin add https://github.com/xymbol/carscreen-plugin --enable
 ```
 
-Then click the car icon on the bar. TESTING.md walks a tester through the first drive.
+makepkg builds from the tagged release, checked against the checksum in the PKGBUILD; nothing
+else from the clone is installed. The AUR is temporarily closed to new accounts; the package
+goes there once it reopens, and then installs with `yay -S carscreen`.
+
+`carscreen-check` says whether this computer is ready (the widget shows the same). Without the
+widget, `systemctl --user enable --now carscreen.service` turns it on and the `carscreen`
+command connects and pairs cars. The first car session restarts Bluetooth once, to present
+the computer as a phone; connected devices drop for a moment. TESTING.md walks a tester
+through the first drive.
+
+To remove it, turn carscreen off in the widget (or `systemctl --user disable --now
+carscreen.service`), then `sudo pacman -R carscreen`, which puts Bluetooth and the firewall
+back. The `carscreen-car` Wi-Fi profile and the logs and known cars in
+`~/.local/state/carscreen` stay.
+
+From a checkout, for development: `./install.sh --check`, then `./install.sh`, which builds
+carscreen and puts the widget on the bar; `./uninstall.sh` undoes it. Run `./uninstall.sh`
+before moving from a checkout install to the package.
 
 In a car without the daemon: `tools/car-test.sh start <car Bluetooth address>`.
 

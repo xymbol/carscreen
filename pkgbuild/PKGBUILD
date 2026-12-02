@@ -1,0 +1,66 @@
+# Maintainer: Adrián Mugnolo
+pkgname=carscreen
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="A car's CarPlay screen as a second monitor for Omarchy"
+arch=('x86_64')
+url='https://github.com/xymbol/carscreen'
+license=('MIT')
+depends=(
+  'avahi' 'bash' 'bluez' 'bluez-obex' 'bluez-utils' 'dbus' 'gcc-libs' 'glibc'
+  'gst-plugin-pipewire' 'gst-plugin-va' 'gst-plugins-bad-libs' 'gst-plugins-base-libs'
+  'gstreamer' 'iw' 'jq' 'libpulse' 'networkmanager' 'polkit' 'python' 'python-gobject'
+  'systemd-libs' 'ufw'
+)
+makedepends=('cargo')
+install=carscreen.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+_crates=(carplay-bluetooth carplay-sender carscreen-daemon)
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  for c in "${_crates[@]}"; do
+    cargo fetch --locked --manifest-path "crates/$c/Cargo.toml" \
+      --target "$(rustc -vV | sed -n 's/^host: //p')"
+  done
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  for c in "${_crates[@]}"; do
+    cargo build --frozen --release --manifest-path "crates/$c/Cargo.toml"
+  done
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  local lib="$pkgdir/usr/lib/carscreen" out="$srcdir/target/release"
+  install -Dm755 -t "$lib/bin" \
+    "$out/carplay-bluetooth" "$out/carplay-sender" "$out/carplay-ctrl" "$out/carscreen-daemon"
+  install -Dm755 "$out/carscreen" "$pkgdir/usr/bin/carscreen"
+
+  # The scripts the daemon runs a session with, read-only and owned by root.
+  cp -r --no-preserve=ownership tools "$lib/tools"
+  install -dm755 "$lib/scripts"
+  install -m755 -t "$lib/scripts" scripts/*.sh
+  install -Dm755 scripts/hooks/theme-set "$lib/scripts/hooks/theme-set"
+  ln -s /usr/lib/carscreen/scripts/check.sh "$pkgdir/usr/bin/carscreen-check"
+
+  # The root helper and its polkit action, from the release, never from a user's checkout.
+  install -Dm755 scripts/root/carscreen-helper "$lib/carscreen-helper"
+  install -dm755 "$pkgdir/usr/share/polkit-1/actions"
+  sed 's|/usr/local/libexec/carscreen-helper|/usr/lib/carscreen/carscreen-helper|' \
+    scripts/root/io.github.xymbol.carscreen.policy \
+    > "$pkgdir/usr/share/polkit-1/actions/io.github.xymbol.carscreen.policy"
+  chmod 644 "$pkgdir/usr/share/polkit-1/actions/io.github.xymbol.carscreen.policy"
+
+  install -Dm644 pkgbuild/carscreen.service "$pkgdir/usr/lib/systemd/user/carscreen.service"
+  install -Dm644 pkgbuild/70-carscreen-uinput.rules \
+    "$pkgdir/usr/lib/udev/rules.d/70-carscreen-uinput.rules"
+
+  install -Dm644 -t "$pkgdir/usr/share/doc/$pkgname" README.md TESTING.md
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" LICENSE THIRD_PARTY.md
+}

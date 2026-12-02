@@ -8,6 +8,8 @@ DEST="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$ID"
 if [ -n "${CARSCREEN_PLUGIN_DIR:-}" ]; then
   mkdir -p "$(dirname "$DEST")"
   ln -sfn "$(cd "$CARSCREEN_PLUGIN_DIR" && pwd)" "$DEST"
+  # The shell learns about a linked plugin only on a rescan.
+  omarchy-shell -q shell rescanPlugins
   omarchy plugin enable "$ID" --section right >/dev/null
   log "plugin linked from $CARSCREEN_PLUGIN_DIR and enabled"
 elif [ -e "$DEST" ]; then

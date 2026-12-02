@@ -30,8 +30,20 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   in-band TLS handshake with a self-signed certificate and prints whether the car accepts it
   (`--selftest` checks the probe against a stub; logs in `~/.local/state/carscreen/aa-probe/`).
 - `scripts/`: every system change comes as an `apply-*.sh` and `revert-*.sh` pair. `lib.sh`
-  provides `as_root`, which uses `sudo -n` where the testing sudoers allows it and falls back
-  to `run0`.
+  provides `as_root` (`sudo -n` when a rule allows the command, otherwise `run0`) for the
+  development scripts. A car session's root steps (Bluetooth class and config, the car's
+  firewall rules) go through the root helper, `scripts/root/carscreen-helper`, with pkexec
+  and no password; it checks every argument and reads nothing from the user's files.
+- `pkgbuild/`: the Arch package, built from a tagged release (for the AUR, temporarily
+  closed to new accounts; until then, `makepkg -si` in `pkgbuild/`). It installs a
+  root-owned tree in `/usr/lib/carscreen` (binaries in `bin/`, `tools/`, `scripts/`, the root
+  helper), the polkit action, the uinput udev rule, the user unit and `carscreen-check`
+  (`scripts/check.sh`); `scripts/lib.sh` sets `PACKAGED` when it runs from there, and
+  `TRACE` and `PCAP` refuse to run. No setup step: the widget or `systemctl --user enable
+  --now carscreen.service` turns it on, the first car session sets the Bluetooth class, and
+  the package's `pre_remove` puts Bluetooth and the firewall back. `install.sh` is for
+  development from a checkout; `pkgbuild/carscreen.service` and the unit
+  `scripts/apply-daemon.sh` writes are kept in step.
 - `browser/`: Chromium extension that answers `navigator.geolocation` on Google Maps and
   OpenStreetMap with the car's GPS while a fresh fix comes in (the browser's own answer
   otherwise). OpenStreetMap's "Show My Location" follows the car; desktop Google Maps asks
@@ -101,8 +113,9 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
 - Sender options for those switches: `--take-screen`, `--audio-cmd <command>` (raw PCM S16LE
   48 kHz stereo on stdout; no audio stream without it), `--no-tunnel`, `--tunnel-order`
   (default `auth-first`) and `--no-frame-timestamps` (or `CARPLAY_CONFIG_FLAGS_0114=1`).
-- `tools/car-test.sh finish` also reverts the kept settings: Bluetooth class, firewall rules
-  and test sudoers. Run it only when told to.
+- `tools/car-test.sh finish` also reverts the kept settings: Bluetooth class and firewall
+  rules. Run it only when told to. An older `/etc/sudoers.d/carscreen-testing` is removed
+  with `scripts/revert-test-sudoers.sh`.
 - Logs live in `~/.local/state/carscreen/car-test/<timestamp>/`: `sender.log`,
   `bluetooth.log`, `steps.log`, `bonjour.txt` and `ctrl.log`, plus per-second stats as JSON
   lines: `sender-stats.jsonl` (frames, bytes, write waits, TCP counters; `--stats-file`),
@@ -232,11 +245,12 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   listener left behind by a hard kill exits on its next line. Without those, copies started
   by every bar and stopped by each theme switch's shell reload flipped the theme every second
   (2026-11-29).
-- `scripts/apply-theme-hook.sh` links `scripts/hooks/theme-set` into Omarchy's theme-set hooks
+- `carscreen.service` runs `scripts/apply-theme-hook.sh` as it starts, which links
+  `scripts/hooks/theme-set` into Omarchy's theme-set hooks
   (`~/.config/omarchy/hooks/theme-set.d/50-carscreen`): after any theme switch it puts
   CARPLAY-1 back at the car's size within about a second, from the size
   `apply-headless.sh` saves in `~/.local/state/carscreen/headless`. `revert-theme-hook.sh`
-  removes it.
+  removes it as the service stops.
 - CARPLAY-1 is placed centered above the laptop panel by `scripts/apply-headless.sh`, at scale
   1 by default. `SCALE=1.25` (Peugeot) or `1.6` (Toyota) makes everything bigger; the car still
   gets its full pixel size, and touch follows the scale.

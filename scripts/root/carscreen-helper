@@ -1,32 +1,52 @@
 #!/bin/bash
-# The only root steps a car session needs, run through pkexec without a password by the active
-# session's user (scripts/root/io.github.xymbol.carscreen.policy). install.sh copies this file
-# to /usr/local/libexec/carscreen-helper, owned by root: the copy in the repo is never run as
+# The only root steps carscreen needs, run through pkexec without a password by the active
+# session's user (scripts/root/io.github.xymbol.carscreen.policy). The package installs it as
+# /usr/lib/carscreen/carscreen-helper; install.sh from a checkout copies it to
+# /usr/local/libexec/carscreen-helper, owned by root. The copy in a checkout is never run as
 # root, since the user can edit it.
 #
-#   carscreen-helper bt-class                    present the adapter as a phone (bluetoothd
-#                                                sets the laptop class again on every start)
+#   carscreen-helper bt-config [DEVICE_ID]       present the adapter as a phone in
+#                                                /etc/bluetooth/main.conf and restart bluetoothd
+#                                                (connected devices drop for a moment); nothing
+#                                                happens when it is already set that way
+#   carscreen-helper bt-config-revert            take carscreen's lines out again and restart
+#   carscreen-helper bt-class                    present the adapter as a phone until bluetoothd
+#                                                restarts (it sets the laptop class on start)
 #   carscreen-helper firewall-allow IFACE CIDR   let the car reach the laptop: inbound on a
-#                                                Wi-Fi card from a private IPv4 subnet, and
-#                                                IPv6 link-local
+#                                                Wi-Fi card from the private IPv4 network the
+#                                                card is on, and IPv6 link-local
 #   carscreen-helper firewall-clear IFACE CIDR   remove those two rules
+#   carscreen-helper firewall-clear-all          remove every carscreen rule (package removal)
 #
-# Every argument is checked before anything runs; anything else is refused.
+# Every argument is checked before anything runs; anything else is refused. Nothing is read
+# from the caller's home, state or environment. One call runs at a time.
 set -euo pipefail
 export PATH=/usr/bin:/usr/sbin
+umask 022
 COMMENT=carscreen
+CONF=/etc/bluetooth/main.conf
+CLASS=0x7a020c
+# carscreen's lines in main.conf follow this marker; a line it replaced is kept, commented
+# out with WAS in front, and comes back on revert. Edits made around them are left alone.
+MARK="# carscreen: this computer presents itself as a phone (carscreen-helper bt-config-revert)"
+WAS="#carscreen-was: "
+LOCK=/run/carscreen-helper.lock
 
 die() { echo "carscreen-helper: $*" >&2; exit 2; }
 # CARSCREEN_HELPER_DRY=1 prints the commands instead (tests). pkexec clears the environment, so
 # it never reaches the installed copy run as root.
-run() { if [ "${CARSCREEN_HELPER_DRY:-}" = 1 ]; then echo "$*"; else "$@"; fi; }
+run() { if [ "${CARSCREEN_HELPER_DRY:-}" = 1 ]; then echo "$*" >&2; else "$@"; fi; }
 
+exec 9>"$LOCK"
+flock -w 120 9 || die "another carscreen-helper call is still running"
+
+check_name() { [[ $1 =~ ^[a-zA-Z0-9_.-]{1,15}$ ]] || die "not an interface name: $1"; }
 check_iface() {
-  [[ $1 =~ ^[a-zA-Z0-9_.-]{1,15}$ ]] || die "not an interface name: $1"
+  check_name "$1"
   [ -d "/sys/class/net/$1/wireless" ] || die "not a Wi-Fi interface: $1"
 }
 
-# A private IPv4 network (10/8, 172.16/12, 192.168/16) of at most a /16.
+# A private IPv4 network (10/8, 172.16/12, 192.168/16) of /16 to /30.
 check_cidr() {
   [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})/([0-9]{1,2})$ ]] \
     || die "not an IPv4 network: $1"
@@ -40,22 +60,152 @@ check_cidr() {
   fi
 }
 
+# The card must be on exactly that network now, as it is once it has joined the car.
+check_on_network() { # iface cidr
+  local addr
+  addr=$(ip -4 -o addr show dev "$1" 2>/dev/null | awk '{ print $4 }')
+  [ -n "$addr" ] || die "$1 has no IPv4 address"
+  # shellcheck disable=SC2086 # one argument per address
+  python3 -I -c 'import ipaddress, sys
+nets = [ipaddress.ip_interface(a).network for a in sys.argv[2:]]
+sys.exit(0 if ipaddress.ip_network(sys.argv[1], strict=False) in nets else 1)' "$2" $addr \
+    || die "$1 is not on $2"
+}
+
+# The saved rules, whether or not ufw is active.
+added_rules() {
+  local out
+  out=$(ufw show added) || die "could not list the firewall rules (ufw show added)"
+  printf '%s\n' "$out"
+}
+
+# Add one inbound rule unless ufw already has one for that card and source, of any kind:
+# ufw would replace it (an admin's deny included) and tag it as carscreen's.
+allow_rule() { # iface source
+  local rules
+  rules=$(added_rules)
+  if grep -qE "^ufw [a-z]+ in on $1 from ${2//./\\.}( |\$)" <<<"$rules"; then
+    echo "a rule for $1 from $2 is already there; left as it is"
+    return 0
+  fi
+  run ufw allow in on "$1" from "$2" comment "$COMMENT" >/dev/null
+}
+
+# Delete carscreen's own rules (tagged with its comment) that match; others stay. A rule the
+# admin had already added is never tagged: allow_rule leaves it alone.
+# $1: interface, or empty for any; $2: source network, or empty for any.
+delete_rules() {
+  local line rules re="^ufw allow in on ([a-zA-Z0-9_.-]{1,15}) from ([0-9a-fA-F.:]+/[0-9]{1,3}) comment '$COMMENT'\$"
+  local -a todo=()
+  rules=$(added_rules)
+  while IFS= read -r line; do
+    [[ $line =~ $re ]] || continue
+    local on=${BASH_REMATCH[1]} src=${BASH_REMATCH[2]}
+    [ -z "$1" ] || [ "$on" = "$1" ] || continue
+    [ -z "$2" ] || [ "$src" = "$2" ] || [ "$src" = fe80::/10 ] || continue
+    todo+=("$on $src")
+  done <<<"$rules"
+  local r failed=0
+  for r in "${todo[@]}"; do
+    run ufw delete allow in on "${r% *}" from "${r#* }" >/dev/null || { echo "could not delete: $r" >&2; failed=1; }
+  done
+  return "$failed"
+}
+
+check_conf() { [ -f "$CONF" ] && [ ! -L "$CONF" ] || die "$CONF is missing or not a plain file"; }
+
+# Write new contents for main.conf (from stdin) with its owner and mode, in one rename.
+replace_conf() {
+  local tmp
+  tmp=$(mktemp "$CONF.carscreen.XXXXXX")
+  cat > "$tmp"
+  chown --reference="$CONF" "$tmp"
+  chmod --reference="$CONF" "$tmp"
+  mv -f "$tmp" "$CONF"
+}
+
+# main.conf without carscreen's lines: drop the marker and the lines it wrote, and bring back
+# the lines it had commented out.
+strip_conf() {
+  awk -v mark="$MARK" -v was="$WAS" '
+    $0 == mark { ours = 1; next }
+    ours && (/^Class = / || /^DeviceID = /) { next }
+    { ours = 0 }
+    index($0, was) == 1 { print substr($0, length(was) + 1); next }
+    { print }
+  ' "$CONF"
+}
+
+bt_config() { # [device id]
+  local did=${1:-}
+  if [ -n "$did" ]; then
+    [[ $did =~ ^bluetooth:[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$ ]] \
+      || die "not a Device ID (bluetooth:VVVV:PPPP:RRRR): $did"
+  fi
+  check_conf
+  local new
+  new=$(strip_conf | awk -v cls="$CLASS" -v did="$did" -v mark="$MARK" -v was="$WAS" '
+    /^\[General\]/ { print; print mark; print "Class = " cls; if (did != "") print "DeviceID = " did; g = 1; next }
+    /^\[/ { g = 0 }
+    g && /^[[:space:]]*Class[[:space:]]*=/ { print was $0; next }
+    g && did != "" && /^[[:space:]]*DeviceID[[:space:]]*=/ { print was $0; next }
+    { print }
+  ')
+  grep -qx "Class = $CLASS" <<<"$new" || die "no [General] section in $CONF"
+  if [ "$new" = "$(cat "$CONF")" ]; then
+    run btmgmt class 2 12 >/dev/null
+    return 0
+  fi
+  printf '%s\n' "$new" | replace_conf
+  run systemctl restart bluetooth
+  sleep 2
+  # bluetoothd's hostname plugin overrides Class from the chassis type ("laptop"), so set the
+  # major/minor class directly as well: phone (2), smartphone (12).
+  run btmgmt class 2 12 >/dev/null
+}
+
+bt_config_revert() {
+  check_conf
+  local new
+  if grep -qxF "$MARK" "$CONF"; then
+    new=$(strip_conf)
+  elif grep -qx "Class = $CLASS" "$CONF"; then
+    # Set by an older carscreen, before the marker: take out the phone class line alone.
+    new=$(grep -vx "Class = $CLASS" "$CONF" || true)
+  else
+    echo "nothing to revert"; return 0
+  fi
+  printf '%s\n' "$new" | replace_conf
+  run systemctl restart bluetooth
+}
+
 case "${1:-}" in
+  bt-config)
+    [ $# -le 2 ] || die "usage: bt-config [DEVICE_ID]"
+    bt_config "${2:-}"
+    ;;
+  bt-config-revert)
+    [ $# -eq 1 ] || die "bt-config-revert takes no arguments"
+    bt_config_revert
+    ;;
   bt-class)
     [ $# -eq 1 ] || die "bt-class takes no arguments"
     run btmgmt class 2 12
     ;;
   firewall-allow)
     [ $# -eq 3 ] || die "usage: firewall-allow IFACE CIDR"
-    check_iface "$2"; check_cidr "$3"
-    run ufw allow in on "$2" from "$3" comment "$COMMENT" >/dev/null
-    run ufw allow in on "$2" from fe80::/10 comment "$COMMENT" >/dev/null
+    check_iface "$2"; check_cidr "$3"; check_on_network "$2" "$3"
+    allow_rule "$2" "$3"
+    allow_rule "$2" fe80::/10
     ;;
   firewall-clear)
     [ $# -eq 3 ] || die "usage: firewall-clear IFACE CIDR"
-    check_iface "$2"; check_cidr "$3"
-    run ufw delete allow in on "$2" from "$3" >/dev/null || true
-    run ufw delete allow in on "$2" from fe80::/10 >/dev/null || true
+    check_name "$2"; check_cidr "$3"
+    delete_rules "$2" "$3"
+    ;;
+  firewall-clear-all)
+    [ $# -eq 1 ] || die "firewall-clear-all takes no arguments"
+    delete_rules "" ""
     ;;
   *)
     die "unknown command: ${1:-}"

@@ -6,12 +6,13 @@
 #                                          (several cars: A,B; only a new car: new)
 #   tools/car-test.sh stop                 end a running test early (it undoes everything)
 #   tools/car-test.sh logs                 print the newest log folder
-#   tools/car-test.sh finish               undo the kept system settings (class, firewall rule)
+#   tools/car-test.sh finish               undo the kept Bluetooth class (and any firewall rule)
 #   tools/car-test.sh uplink [card]        before the runs: a second card takes over the internet
 #   tools/car-test.sh uplink off           after the runs: give the internet back to the car card
 #
-# The Bluetooth class and the firewall rule are applied once and kept between runs, so repeat
-# runs need no passwords; `finish` removes them. TRACE=1 also records an HCI trace (root).
+# The Bluetooth class is applied once and kept between runs; `finish` removes it. The car's
+# firewall rule lasts only while the card is on the car's network: each run adds it when it
+# joins and removes it as it ends. TRACE=1 also records an HCI trace (root).
 #
 # start: applies the iPhone Bluetooth class (restarts bluetoothd), runs carplay-bluetooth until
 # the car hands over its Wi-Fi, switches the car card to the car, creates CARPLAY-1 at the car's
@@ -152,16 +153,20 @@ if [ -n "$CUR" ] && [ "$CUR" != "--" ] && [ "$CUR" != carscreen-car ]; then
   echo "   note: $IFACE is on '$CUR'; connections through it drop when it joins the car"
 fi
 
-# CARSCREEN_BUILD=release (the installed daemon sets it): release binaries, as install.sh builds.
-BUILD=${CARSCREEN_BUILD:-debug}
-CARGO_FLAGS=-q; [ "$BUILD" = release ] && CARGO_FLAGS="-q --release"
-for c in crates/carplay-bluetooth crates/carplay-sender; do
-  (cd "$c" && CARGO_NET_GIT_FETCH_WITH_CLI=true bash -ic "cargo build $CARGO_FLAGS" >/dev/null 2>&1) \
-    || { echo "build failed in $c" >&2; exit 1; }
-done
-BT_BIN=crates/carplay-bluetooth/target/$BUILD/carplay-bluetooth
-SENDER_BIN=crates/carplay-sender/target/$BUILD/carplay-sender
-CTRL_BIN=crates/carplay-sender/target/$BUILD/carplay-ctrl
+if ((PACKAGED)); then
+  BT_BIN=bin/carplay-bluetooth; SENDER_BIN=bin/carplay-sender; CTRL_BIN=bin/carplay-ctrl
+else
+  # CARSCREEN_BUILD=release (the daemon install.sh sets up uses it): release binaries.
+  BUILD=${CARSCREEN_BUILD:-debug}
+  CARGO_FLAGS=-q; [ "$BUILD" = release ] && CARGO_FLAGS="-q --release"
+  for c in crates/carplay-bluetooth crates/carplay-sender; do
+    (cd "$c" && CARGO_NET_GIT_FETCH_WITH_CLI=true bash -ic "cargo build $CARGO_FLAGS" >/dev/null 2>&1) \
+      || { echo "build failed in $c" >&2; exit 1; }
+  done
+  BT_BIN=crates/carplay-bluetooth/target/$BUILD/carplay-bluetooth
+  SENDER_BIN=crates/carplay-sender/target/$BUILD/carplay-sender
+  CTRL_BIN=crates/carplay-sender/target/$BUILD/carplay-ctrl
+fi
 
 # Run facts for tools/car-report.py: car, commit and settings.
 /usr/bin/python3 tools/bench/run-info.py "$LOGS/run.json" "$CAR" \
@@ -180,6 +185,7 @@ cleanup() {
   [ -n "$MET_PID" ] && kill "$MET_PID" 2>/dev/null
   [ -n "$TX_PID" ] && kill "$TX_PID" 2>/dev/null
   [ -n "$CTRL_PID" ] && kill "$CTRL_PID" 2>/dev/null
+  [ -n "$FW" ] && scripts/revert-car-firewall.sh >>"$LOGS/steps.log" 2>&1
   [ -n "$WIFI" ] && scripts/revert-car-wifi.sh "$IFACE" >>"$LOGS/steps.log" 2>&1
   [ -n "$BT_PID" ] && kill -INT "$BT_PID" 2>/dev/null && sleep 2
   [ -n "$OBEX_PID" ] && kill "$OBEX_PID" 2>/dev/null
@@ -205,11 +211,19 @@ HB_PID=$!
 /usr/bin/python3 tools/car-metrics.py --iface "$IFACE" --out "$LOGS/metrics.jsonl" >/dev/null 2>&1 &
 MET_PID=$!
 status connecting "setting up Bluetooth"
+# TRACE and PCAP run btmon and tcpdump as root: development switches, from a checkout only.
+# Paths and names reach the root shell as arguments, never inside its script.
+if ((PACKAGED)) && { [ "${TRACE:-0}" = 1 ] || [ "${PCAP:-0}" = 1 ]; }; then
+  echo "TRACE and PCAP are for development, from a checkout of carscreen" >&2
+  status error "TRACE and PCAP need a checkout"
+  exit 1
+fi
 if [ "${TRACE:-0}" = 1 ]; then
   echo "0/4 Bluetooth trace (btmon, root) to $LOGS/hci.btsnoop"
   # Detached inside run0, so the polkit prompt is answered in the foreground and the trace
   # keeps running in the background; it ends itself after the test.
-  run0 sh -c "nohup timeout $((SECS + 60)) btmon -w '$LOGS/hci.btsnoop' >/dev/null 2>&1 &"
+  run0 sh -c 'nohup timeout "$1" btmon -w "$2" >/dev/null 2>&1 &' sh \
+    "$((SECS + 60))" "$LOGS/hci.btsnoop"
   sleep 1
 fi
 if [ "${PCAP:-0}" = 1 ]; then
@@ -217,13 +231,15 @@ if [ "${PCAP:-0}" = 1 ]; then
   # Whole mDNS, DHCP, ARP and ICMP packets plus every TCP open, close and reset, so the
   # streams stay out. It starts now, on the home Wi-Fi, because a polkit prompt later would
   # eat the car's timeout. Detached like btmon; it ends when this script's process is gone.
+  # tcpdump drops to the user (-Z) before it opens the capture file.
   PCAP_FILTER='port 5353 or port 67 or port 68 or arp or icmp or icmp6
     or (ip and tcp[13] & 7 != 0) or (ip6 and ip6[6] == 6 and ip6[53] & 7 != 0)'
-  run0 sh -c "nohup sh -c '
-    tcpdump -i $IFACE -n -U -s 0 -Z $(id -un) -w \"$LOGS/wifi.pcap\" \"$PCAP_FILTER\" &
-    T=\$!
-    while kill -0 $$ 2>/dev/null && kill -0 \$T 2>/dev/null; do sleep 1; done
-    kill \$T 2>/dev/null' >'$LOGS/tcpdump.log' 2>&1 &"
+  run0 sh -c 'nohup sh -c '\''
+    tcpdump -i "$1" -n -U -s 0 -Z "$3" -w "$2" "$4" &
+    T=$!
+    while kill -0 "$5" 2>/dev/null && kill -0 $T 2>/dev/null; do sleep 1; done
+    kill $T 2>/dev/null'\'' sh "$@" >/dev/null 2>&1 &' sh \
+    "$IFACE" "$LOGS/wifi.pcap" "$(id -un)" "$PCAP_FILTER" "$$"
   sleep 1
 fi
 if grep -q '^Class = 0x7a020c' /etc/bluetooth/main.conf && bluetoothctl show | grep -q 'Class: 0x....020c'; then
@@ -263,12 +279,11 @@ car_net_ready() {
   CARNET=$(/usr/bin/python3 -c 'import ipaddress,sys; print(ipaddress.ip_interface(sys.argv[1]).network)' \
     "$(ip -4 -br addr show "$IFACE" | awk '{print $3}')" 2>/dev/null || true)
   if [ -n "$CARNET" ]; then
-    if [ "$(cat "$STATE/car-firewall.rule" 2>/dev/null)" = "$IFACE $CARNET v6" ]; then
-      echo "   firewall rule already in place for $CARNET"
-    else
-      scripts/apply-car-firewall.sh "$CARNET" "$IFACE" >>"$LOGS/steps.log" 2>&1
-      echo "   firewall: allow in on $IFACE from $CARNET (kept until: tools/car-test.sh finish)"
-    fi
+    # A rule kept by an older run, possibly for another network, goes first.
+    scripts/revert-car-firewall.sh >>"$LOGS/steps.log" 2>&1 || true
+    FW=1
+    scripts/apply-car-firewall.sh "$CARNET" "$IFACE" >>"$LOGS/steps.log" 2>&1
+    echo "   firewall: allow in on $IFACE from $CARNET (until the run ends)"
   fi
   # Our IPv6 link-local address stays "tentative" for a moment after joining (duplicate address
   # detection); connecting from it fails until then (2026-11-22, EADDRNOTAVAIL).
