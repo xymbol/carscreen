@@ -15,7 +15,7 @@ depends=(
 makedepends=('cargo')
 install=carscreen.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('SKIP')
+sha256sums=('f36c39ec70e3898518745e82b0623978343a692859bd17296a61302f7b3afa6c')
 
 _crates=(carplay-bluetooth carplay-sender carscreen-daemon)
 
