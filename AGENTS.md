@@ -44,16 +44,29 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   the package's `pre_remove` puts Bluetooth and the firewall back. `install.sh` is for
   development from a checkout; `pkgbuild/carscreen.service` and the unit
   `scripts/apply-daemon.sh` writes are kept in step.
+- Release: bump the crates' `version`, `pkgver` and the plugin's `manifest.json` together;
+  tag `vX.Y.Z` and push the tag; download GitHub's tarball for the tag twice (it must hash the
+  same), pin its SHA-256 in `pkgbuild/PKGBUILD` in a commit after the tag (a tag cannot hold
+  its own tarball's hash) and check it with `makepkg --verifysource`. Then put that commit's
+  full hash in the `git checkout` of the plugin README's install steps, which pin the package
+  recipe for the marketplace review; never move a pushed tag. Arch package names:
+  `h264parse` comes from `gst-plugins-bad-libs` and `videoconvert` from
+  `gst-plugins-base-libs`; check new dependencies with `pacman -T`.
+- Root helper changes: test it as root without touching the system in a user namespace,
+  `unshare -r -m`, with copies bind-mounted over `/etc/bluetooth`, `/run` (its lock) and
+  `/usr/bin/ufw` (a stub that prints `ufw show added` lines), and `CARSCREEN_HELPER_DRY=1`
+  (prints systemctl, btmgmt and ufw calls on stderr). Its main.conf lines follow a marker
+  comment; a line it replaced is kept as `#carscreen-was: ` and comes back on revert.
 - `browser/`: Chromium extension that answers `navigator.geolocation` on Google Maps and
   OpenStreetMap with the car's GPS while a fresh fix comes in (the browser's own answer
   otherwise). OpenStreetMap's "Show My Location" follows the car; desktop Google Maps asks
   once per tap and ignores later answers, so it only jumps on a tap; neither shows a heading
   arrow (their arrows need compass events). The page's location calls are logged to
   `~/.local/state/carscreen/browser-location.log`; after editing, reload the extension in
-  chrome://extensions and then the page, or the page keeps the old scripts. Chromium here has
-  no working location source of its own ("Your precise location could not be determined",
-  2026-11-29). `tools/browser-location-host.py` is its native messaging host (reads the events
-  socket), registered by `scripts/apply-browser-location.sh`; the extension is loaded by hand
+  chrome://extensions and then the page, or the page keeps the old scripts. Chromium may have
+  no working location source of its own ("Your precise location could not be determined").
+  `tools/browser-location-host.py` is its native messaging host (reads the events socket),
+  registered by `scripts/apply-browser-location.sh`; the extension is loaded by hand
   from chrome://extensions (Developer mode, Load unpacked). Its manifest `key` pins the ID
   `effknklbmbfjbpcgmllbmfafhgnigcoe` that the host registration allows; keep them in step.
 - The Omarchy bar widget (plus popup), a client of the control socket, has its own repo:
@@ -64,6 +77,8 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   contracts, each reaches 1.0 on its own when it is stable, and a release names the ones it
   speaks (the plugin speaks libs/control).
 - `captures/` is gitignored apart from its README. Field logs and reviews stay local.
+- Sibling repos (all public, MIT): cartop, gauges, carview, carobd and carscreen-plugin
+  under https://github.com/xymbol/.
 
 ## Commands
 
@@ -113,9 +128,9 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
 - Sender options for those switches: `--take-screen`, `--audio-cmd <command>` (raw PCM S16LE
   48 kHz stereo on stdout; no audio stream without it), `--no-tunnel`, `--tunnel-order`
   (default `auth-first`) and `--no-frame-timestamps` (or `CARPLAY_CONFIG_FLAGS_0114=1`).
-- `tools/car-test.sh finish` also reverts the kept settings: Bluetooth class and firewall
-  rules. Run it only when told to. An older `/etc/sudoers.d/carscreen-testing` is removed
-  with `scripts/revert-test-sudoers.sh`.
+- `tools/car-test.sh finish` also reverts the kept setting, the Bluetooth class (the car's
+  firewall rules last only for a run; `finish` also clears any an older run left). An older
+  `/etc/sudoers.d/carscreen-testing` is removed with `scripts/revert-test-sudoers.sh`.
 - Logs live in `~/.local/state/carscreen/car-test/<timestamp>/`: `sender.log`,
   `bluetooth.log`, `steps.log`, `bonjour.txt` and `ctrl.log`, plus per-second stats as JSON
   lines: `sender-stats.jsonl` (frames, bytes, write waits, TCP counters; `--stats-file`),
@@ -132,20 +147,27 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
 ## Conventions
 
 - Specs in `libs/` describe the protocols; change the spec with the code, in the same commit.
-  Any agent may change a crate (the clean-room rule was dropped on 2026-12-01).
   Third-party code is read for behaviour and never copied without credit and a license check:
   carjack (MIT or Apache-2.0) with credit, nothing from catplay (no license) or LIVI (GPL-3.0).
 - No Apple key material of any kind (see PLAN.md, Hard rules).
 - Facts in `libs/` and NOTES.md come from our own runs and recordings, standards, or
   open-source code whose license allows it; mark guesses as hypotheses.
-- Ask before sudo, package installs or networking changes beyond the scripts. Never touch the
-  user's own Wi-Fi profiles; the car gets its own NetworkManager profile, `carscreen-car`.
+- The scripts never touch existing Wi-Fi profiles; the car gets its own NetworkManager
+  profile, `carscreen-car`.
 - App names are one lowercase word (`carscreen`, `cartop`, `gauges`, `carview`, `carobd`).
   They take a capital only where the position needs one: `#` headings, app launchers and
   window titles (the plugin manifest too), and the start of a sentence. The capital is title
   case, first letter only: `Cartop`. "The car screen" is the car's display, not the app.
 - Commit titles are 50 characters at most, with no em or en dashes in prose. Trailers read
   `Co-authored-by:`.
+- This repo is public. Nothing personal goes in: no real Bluetooth addresses (use the
+  `02:…` placeholders listed at the top of NOTES.md), Wi-Fi names, IP or tailnet addresses,
+  host or user names, home paths, positions, VINs, or Apple confidential or leaked sources.
+  Car reports come in as `carscreen report` output in the "Car report" issue form; raw run
+  folders hold the car's address and Wi-Fi name (and, before 2026-12-01, GPS positions) and
+  are never posted. Check new tests, fixtures and docs for these before committing.
+- Pictures in READMEs: strip all metadata (`magick … -strip`; phone photos carry GPS) and
+  check nothing personal shows: no feeds, accounts, desktop or paths.
 
 ## Gotchas
 
@@ -184,22 +206,24 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   CARSCREEN_EVENTS=1` for the apps. The tunnel messages it sends (`5000`, `4154`,
   `4157`, `5200`, `5203`) are update subscriptions, not screen requests.
 - Toyota facts (TAS600 Brazil, srcvers 320.17.8), see NOTES.md "Toyota Corolla Cross":
-  - it searches for phones instead of being discoverable: make the laptop discoverable and
+  - it searches for phones instead of being discoverable: make the computer discoverable and
     read the car's address from `bluetoothctl devices` once it has connected;
   - it hangs on "Loading content..." without a phonebook server (`PHONEBOOK=1`);
   - it answers `5702` only after `4e0b`, `4e0a` and `4e0d`: `CARPLAY_EARLY_UPDATES=1`;
-  - after a failed attempt it opens iAP2 again only when "laptop" is reconnected from the car;
-  - with `CARPLAY_CTRL_IPHONE=1` it invites the laptop, opens the iAP2 tunnel and keeps the
-    session (no 60 s drop), but only right after its first-time CarPlay dialog: delete
-    "laptop" in the car and pair again before each test. Without the dialog it answers `5702`
+  - after a failed attempt it opens iAP2 again only when the computer is reconnected from the
+    car;
+  - with `CARPLAY_CTRL_IPHONE=1` it invites the computer, opens the iAP2 tunnel and keeps the
+    session (no 60 s drop), but only right after its first-time CarPlay dialog: delete the
+    computer in the car and pair again before each test. Without the dialog it answers `5702`
     at once, never invites, and drops Bluetooth every 60 s (NOTES.md "Toyota Corolla
     Cross");
-  - it trusts "laptop" and joins it over Bluetooth on its own at start-up, before it is ready;
+  - it trusts the computer and joins it over Bluetooth on its own at start-up, before it is
+    ready;
   - after a fresh pairing, `CARPLAY_IAP2_ANSWERS=stopped CARPLAY_SCREEN_SUSPEND=1` gives
     sound, the volume knob and switching to the car's menus and back (2026-11-25). Without
     the answers there is no sound, and suspend made it drop the phone.
 - Field switches for the Bluetooth and tunnel experiments: `CARPLAY_EARLY_UPDATES=1` (also
-  sends `4e0c` and `4e0e`, a UUID and the laptop's Bluetooth address, when accepted),
+  sends `4e0c` and `4e0e`, a UUID and the computer's Bluetooth address, when accepted),
   `CARPLAY_LINK_KEEPALIVE=<seconds>` (bare acknowledgements after sync),
   `CARPLAY_DISABLE_BT_AFTER=<seconds>` (when `disableBluetooth` goes out after RECORD without a
   finished tunnel exchange; default 15, 0 at once), `CARPLAY_DISABLE_BT_LOWER=1` (its address
@@ -251,9 +275,17 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   CARPLAY-1 back at the car's size within about a second, from the size
   `apply-headless.sh` saves in `~/.local/state/carscreen/headless`. `revert-theme-hook.sh`
   removes it as the service stops.
-- CARPLAY-1 is placed centered above the laptop panel by `scripts/apply-headless.sh`, at scale
+- CARPLAY-1 is placed centered above the built-in panel by `scripts/apply-headless.sh`, at scale
   1 by default. `SCALE=1.25` (Peugeot) or `1.6` (Toyota) makes everything bigger; the car still
   gets its full pixel size, and touch follows the scale.
 - Choosing Bluetooth audio on the car takes the screen back from CarPlay, and tapping CarPlay
   afterwards sends the sender nothing. Picture and sound together need audio inside the
   session.
+- Making a capture at the car screen's size without a car: `scripts/apply-headless.sh
+  1060x480 30` creates CARPLAY-1 (its own workspace, usually 11); start the app with `hyprctl
+  eval 'hl.dispatch(hl.dsp.exec_cmd("…"))'`, move it there with `hl.dsp.window.move({
+  workspace = "<id>", follow = false, window = "address:<addr>" })`, wait, `grim -o
+  CARPLAY-1 out.png`, then `scripts/revert-headless.sh`. For the bar widget's popup, run
+  `tools/control-stub.py --auto --given '…'`, switch to an empty workspace, `omarchy-shell
+  shell toggle io.github.xymbol.carscreen`, `grim -o eDP-1`, crop, toggle it closed and
+  switch back.
