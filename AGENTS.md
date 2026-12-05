@@ -57,7 +57,8 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   `/usr/bin/ufw` (a stub that prints `ufw show added` lines), and `CARSCREEN_HELPER_DRY=1`
   (prints systemctl, btmgmt and ufw calls on stderr). Its main.conf lines follow a marker
   comment; a line it replaced is kept as `#carscreen-was: ` and comes back on revert.
-- `browser/`: Chromium extension that answers `navigator.geolocation` on Google Maps and
+- `browser/`: extension for the Chromium browsers Omarchy offers (Chrome, Chromium, Brave,
+  Edge; not Firefox or Zen) that answers `navigator.geolocation` on Google Maps and
   OpenStreetMap with the car's GPS while a fresh fix comes in (the browser's own answer
   otherwise). OpenStreetMap's "Show My Location" follows the car; desktop Google Maps asks
   once per tap and ignores later answers, so it only jumps on a tap; neither shows a heading

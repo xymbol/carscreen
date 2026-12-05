@@ -109,7 +109,7 @@ In a car without the daemon: `tools/car-test.sh start <car Bluetooth address>`.
 | `libs/` | specifications and test vectors: `iap2`, `airplay`, `session`, `bluetooth`, `events`, `control` |
 | `crates/` | the Rust implementation of `libs/`: `iap2`, `airplay`, `carplay-bluetooth`, `carplay-sender`, `carscreen-daemon` |
 | `tools/` | car test, capture, latency and touch tools (Python and shell) |
-| `browser/` | Chromium extension that gives map pages the car's GPS position |
+| `browser/` | Chrome, Chromium, Brave or Edge extension that gives map pages the car's GPS position |
 | `scripts/` | `apply-*.sh` / `revert-*.sh` for every system change, plus spec-side reference tools |
 | `captures/` | local recordings, never committed |
 

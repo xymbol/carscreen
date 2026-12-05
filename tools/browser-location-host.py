@@ -1,10 +1,10 @@
 #!/usr/bin/python3
-"""Chromium native messaging host for the Carscreen location extension (browser/).
+"""Native messaging host for the carscreen location extension (browser/).
 
 Reads carscreen's events socket (libs/events) and passes each `location` event to the
 extension as a native message: a 4-byte length in native byte order, then UTF-8 JSON. Sends
 {"stale": true} when the session stops or the socket goes away, and waits for the next
-session. Chromium starts it and closes stdin when the extension disconnects.
+session. The browser starts it and closes stdin when the extension disconnects.
 """
 import json
 import os
@@ -28,7 +28,7 @@ def send(message):
             sys.stdout.buffer.write(struct.pack("=I", len(data)) + data)
             sys.stdout.buffer.flush()
         except BrokenPipeError:
-            # Chromium is gone.
+            # The browser is gone.
             os._exit(0)
 
 
@@ -39,7 +39,7 @@ LOG = os.path.join(
 
 
 def watch_stdin():
-    # Messages from the extension: notes on what the page asks for, appended to LOG. Chromium
+    # Messages from the extension: notes on what the page asks for, appended to LOG. The browser
     # closes stdin when the extension lets go; exit with it.
     stdin = sys.stdin.buffer
     while True:
