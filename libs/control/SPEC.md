@@ -27,7 +27,12 @@ exits: two daemons must not run.
 
 The socket exists whenever the daemon runs, with or without a car. `events.sock` still exists
 only during a session (and only while the `events` feature is active). Clients that find no
-socket show "carscreen is not running" and try again every few seconds.
+socket show "carscreen is not running". To notice the daemon start, a long-lived client
+watches the directory for the socket being created and removed (inotify) instead of retrying
+on a timer: some, like the bar widget's Quickshell socket, log a warning for every failed
+connect. The directory stays after the daemon exits; a client that finds none may create it,
+with mode 0700, before watching. The file appears when the daemon binds it, a moment before it
+listens, so a client gives a new socket a few quick tries.
 
 Why a separate socket and not a two-way `events.sock`: the two have different lifetimes, the
 events socket is written by the session process while this one belongs to the daemon, and the
