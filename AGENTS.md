@@ -52,6 +52,10 @@ Read PLAN.md (goal, hard rules), PROGRESS.md (where things stand, what's next) a
   recipe for the marketplace review; never move a pushed tag. Arch package names:
   `h264parse` comes from `gst-plugins-bad-libs` and `videoconvert` from
   `gst-plugins-base-libs`; check new dependencies with `pacman -T`.
+- Changelog: each user-visible change adds a line under "Unreleased" in `CHANGELOG.md`, in
+  the same commit, in either repo (a plugin change gets a second commit here). Spec changes go
+  there only when they break existing apps. A release renames "Unreleased" to the version and
+  date; the GitHub release notes for the tag are that section plus the spec versions it ships.
 - Root helper changes: test it as root without touching the system in a user namespace,
   `unshare -r -m`, with copies bind-mounted over `/etc/bluetooth`, `/run` (its lock) and
   `/usr/bin/ufw` (a stub that prints `ufw show added` lines), and `CARSCREEN_HELPER_DRY=1`
