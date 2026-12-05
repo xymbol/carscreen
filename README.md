@@ -81,9 +81,9 @@ cd carscreen/pkgbuild && makepkg -si
 omarchy plugin add https://github.com/xymbol/carscreen-plugin --enable
 ```
 
-makepkg builds from the tagged release, checked against the checksum in the PKGBUILD; nothing
-else from the clone is installed. The AUR is temporarily closed to new accounts; the package
-goes there once it reopens, and then installs with `yay -S carscreen`.
+makepkg builds the tagged release, checked against the checksum in the PKGBUILD; nothing
+else from the clone is installed. The AUR is closed to new accounts for now; an AUR package
+may follow if that changes.
 
 `carscreen-check` says whether this computer is ready (the widget shows the same). Without the
 widget, `systemctl --user enable --now carscreen.service` turns it on and the `carscreen`
