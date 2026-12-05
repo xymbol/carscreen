@@ -44,6 +44,10 @@ Wired Android Auto has the same host and device split, without the swap: the car
 phone into Android Open Accessory mode and the phone stays the USB device, so the same board
 would cover it.
 
+A wireless CarPlay adapter, the kind sold to add wireless CarPlay to a wired-only car, is
+that board off the shelf. It acts as the iPhone on the car's cable and as a wireless CarPlay
+car toward the phone, so carscreen should connect to it like any other car. This is untested.
+
 ## Status
 
 | Piece | State | Notes |
